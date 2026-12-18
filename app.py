@@ -16,14 +16,20 @@ import sqlite3
 import threading
 import subprocess
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+CONFIG_PATH = os.path.join(BASE_DIR, "config.yaml")
+
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
 
-with open("config.yaml") as f:
+with open(CONFIG_PATH, encoding="utf-8") as f:
     CONFIG = yaml.safe_load(f)
-DB_PATH = CONFIG["database_path"]
+_raw_db_path = CONFIG["database_path"]
+DB_PATH = _raw_db_path if os.path.isabs(_raw_db_path) else os.path.join(BASE_DIR, _raw_db_path)
 
 
 def get_conn():
@@ -45,7 +51,7 @@ SESSION_LIFETIME_DAYS = int(AUTH_CONFIG.get("session_lifetime_days", 7))
 # Persistent Session Secret Key
 session_secret = os.environ.get("DOMAIN_RADAR_SECRET_KEY") or AUTH_CONFIG.get("session_secret")
 if not session_secret or session_secret == "domain-radar-secret-change-me":
-    secret_file = ".session_secret"
+    secret_file = os.path.join(BASE_DIR, ".session_secret")
     if os.path.exists(secret_file):
         try:
             with open(secret_file, "r") as sf:
@@ -311,6 +317,7 @@ def _run_rescan_worker(skip_ssh=False):
 
         process = subprocess.Popen(
             cmd,
+            cwd=BASE_DIR,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -715,16 +722,160 @@ def api_inventory_ssh_default():
         return jsonify({"status": "error", "message": str(e)}), 400
 
 
+def _is_ssh_private_key_candidate(file_path, file_name, file_size):
+    """Lightweight heuristic to highlight likely SSH private key files without exposing content."""
+    lower = file_name.lower()
+    ignored_names = {
+        "known_hosts", "known_hosts.old", "config", "authorized_keys",
+        "authorized_keys2", "environment", "rc", "desktop.ini", "thumbs.db",
+    }
+    ignored_exts = (
+        ".pub", ".txt", ".md", ".log", ".json", ".yaml", ".yml", ".xml",
+        ".bak", ".old", ".tmp", ".exe", ".dll", ".bat", ".ps1", ".sh",
+        ".zip", ".tar", ".gz", ".7z", ".rar", ".png", ".jpg", ".jpeg",
+        ".gif", ".svg", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".db",
+    )
+    if lower in ignored_names or lower.endswith(ignored_exts):
+        return False
+    if file_size is None or file_size == 0 or file_size > 65536:
+        return False
+
+    # Peek only the first 64 bytes to detect standard private key headers
+    try:
+        with open(file_path, "rb") as f:
+            head = f.read(64)
+        if b"PRIVATE KEY" in head or head.startswith(b"PuTTY-User-Key-File"):
+            return True
+    except OSError:
+        return False
+
+    key_exts = (".pem", ".key", ".ppk", ".rsa", ".ed25519")
+    return lower.endswith(key_exts)
+
+
+def _list_available_drives():
+    """Return list of root paths (Windows drive letters or POSIX root)."""
+    if os.name == "nt":
+        drives = []
+        for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+            root = f"{letter}:/"
+            if os.path.exists(root):
+                drives.append(root)
+        return drives
+    return ["/"]
+
+
+@app.route("/api/inventory/ssh-keys/browse", methods=["GET"])
+def api_browse_ssh_keys():
+    home_dir = os.path.expanduser("~")
+    ssh_dir = os.path.join(home_dir, ".ssh")
+    default_dir = ssh_dir if os.path.isdir(ssh_dir) else home_dir
+
+    raw_dir = (request.args.get("dir") or "").strip()
+    if raw_dir:
+        expanded = os.path.expanduser(raw_dir)
+        # If user passed a file path (e.g. current value of the input), open its parent directory
+        if os.path.isfile(expanded):
+            target_dir = os.path.dirname(expanded)
+        elif os.path.isdir(expanded):
+            target_dir = expanded
+        else:
+            parent_candidate = os.path.dirname(expanded)
+            if parent_candidate and os.path.isdir(parent_candidate):
+                target_dir = parent_candidate
+            else:
+                return jsonify({
+                    "status": "error",
+                    "message": f"Direktori tidak ditemukan: {raw_dir}"
+                }), 404
+    else:
+        target_dir = default_dir
+
+    target_dir = os.path.abspath(target_dir)
+    norm_current = target_dir.replace("\\", "/")
+    parent_raw = os.path.dirname(target_dir)
+    norm_parent = parent_raw.replace("\\", "/") if parent_raw and parent_raw != target_dir else ""
+
+    entries = []
+    try:
+        with os.scandir(target_dir) as it:
+            for entry in it:
+                try:
+                    is_dir = entry.is_dir(follow_symlinks=True)
+                    entry_path = os.path.abspath(entry.path).replace("\\", "/")
+                    if is_dir:
+                        entries.append({
+                            "name": entry.name,
+                            "path": entry_path,
+                            "is_dir": True,
+                            "is_key_candidate": False,
+                            "size": None,
+                        })
+                    else:
+                        try:
+                            fsize = entry.stat(follow_symlinks=True).st_size
+                        except OSError:
+                            fsize = None
+                        is_key = _is_ssh_private_key_candidate(entry.path, entry.name, fsize)
+                        entries.append({
+                            "name": entry.name,
+                            "path": entry_path,
+                            "is_dir": False,
+                            "is_key_candidate": is_key,
+                            "size": fsize,
+                        })
+                except OSError:
+                    continue
+    except PermissionError:
+        return jsonify({
+            "status": "error",
+            "message": f"Akses ditolak ke direktori: {norm_current}"
+        }), 403
+    except OSError as e:
+        return jsonify({
+            "status": "error",
+            "message": f"Gagal membaca direktori: {e}"
+        }), 400
+
+    # Sort: directories first, then SSH private key candidates, then other files (alphabetical)
+    entries.sort(key=lambda x: (
+        0 if x["is_dir"] else (1 if x["is_key_candidate"] else 2),
+        x["name"].lower()
+    ))
+
+    return jsonify({
+        "status": "success",
+        "current_dir": norm_current,
+        "parent_dir": norm_parent,
+        "ssh_dir": ssh_dir.replace("\\", "/") if os.path.isdir(ssh_dir) else "",
+        "home_dir": home_dir.replace("\\", "/"),
+        "drives": _list_available_drives(),
+        "entries": entries,
+    })
+
+
 # Re-import YAML
 @app.route("/api/inventory/import-yaml", methods=["POST"])
 def api_inventory_import_yaml():
     try:
-        res = inventory_store.auto_migrate_from_yaml("config.yaml", force=True)
+        res = inventory_store.auto_migrate_from_yaml(CONFIG_PATH, force=True)
         return jsonify(res)
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    target_port = int(os.environ.get("PORT") or CONFIG.get("port") or 5000)
+    target_host = os.environ.get("HOST") or CONFIG.get("host") or "0.0.0.0"
+    try:
+        app.run(host=target_host, port=target_port, debug=False)
+    except OSError as e:
+        if target_port == 5000:
+            fallback_port = 5001
+            print(f"\n[!] Port 5000 tidak dapat digunakan ({e}).")
+            print(f"[*] Beralih otomatis ke port fallback: {fallback_port}")
+            print(f"[*] Akses Web UI di: http://localhost:{fallback_port}\n")
+            app.run(host=target_host, port=fallback_port, debug=False)
+        else:
+            raise
 

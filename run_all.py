@@ -22,6 +22,7 @@ import time
 import socket
 import argparse
 import subprocess
+import yaml
 
 # Ensure UTF-8 in Windows terminal to avoid charmap/codec errors
 if sys.platform == "win32":
@@ -127,16 +128,25 @@ def main():
         pass
 
     # Check Web UI status
-    if is_port_in_use(5000):
-        print("[INFO] Web UI is active and ready at: http://localhost:5000")
+    web_port = 5000
+    try:
+        if os.path.exists("config.yaml"):
+            with open("config.yaml") as f:
+                web_port = int(yaml.safe_load(f).get("port", 5000))
+    except Exception:
+        pass
+    web_port = int(os.environ.get("PORT", web_port))
+
+    if is_port_in_use(web_port):
+        print(f"[INFO] Web UI is active and ready at: http://localhost:{web_port}")
     else:
         if args.serve:
-            print("[INFO] Launching Web UI at http://localhost:5000 ...")
+            print(f"[INFO] Launching Web UI at http://localhost:{web_port} ...")
             subprocess.run([PYTHON_EXEC, "app.py"])
         else:
             print("[INFO] Web UI is not running yet. You can launch it with:")
             print(f"       {PYTHON_EXEC} app.py")
-            print("       Then open: http://localhost:5000")
+            print(f"       Then open: http://localhost:{web_port}")
 
 
 if __name__ == "__main__":

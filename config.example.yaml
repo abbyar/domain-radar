@@ -1,6 +1,7 @@
 # Salin file ini jadi config.yaml lalu isi sesuai environment kamu.
 
 database_path: "inventory.db"
+# port: 5000                  # Port Web UI (default: 5000, atau otomatis fallback ke 5001 jika 5000 terpakai)
 
 # Autentikasi Login Web UI (Domain Radar)
 auth:

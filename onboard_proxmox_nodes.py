@@ -9,6 +9,7 @@ After running successfully, collector_proxmox.py does NOT need SSH access to hyp
 it uses API tokens from credentials.yaml.
 Run: python onboard_proxmox_nodes.py
 """
+import os
 import json
 import re
 import yaml
@@ -34,19 +35,26 @@ TOKEN_REMOVE_CMD = f"pveum user token remove {INVENTORY_USER} {TOKEN_NAME}"
 def ssh_exec(host_cfg, cmd):
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    client.connect(
-        host_cfg["ssh_host"],
-        port=host_cfg.get("ssh_port", 22),
-        username=host_cfg.get("ssh_user", "root"),
-        key_filename=host_cfg["ssh_key_path"],
-        timeout=10,
-    )
-    stdin, stdout, stderr = client.exec_command(cmd, timeout=20)
-    out = stdout.read().decode(errors="ignore")
-    err = stderr.read().decode(errors="ignore")
-    exit_code = stdout.channel.recv_exit_status()
-    client.close()
-    return exit_code, out, err
+    try:
+        client.connect(
+            host_cfg["ssh_host"],
+            port=host_cfg.get("ssh_port", 22),
+            username=host_cfg.get("ssh_user", "root"),
+            key_filename=host_cfg["ssh_key_path"],
+            timeout=10,
+        )
+        stdin, stdout, stderr = client.exec_command(cmd, timeout=20)
+        out = stdout.read().decode(errors="ignore")
+        err = stderr.read().decode(errors="ignore")
+        exit_code = stdout.channel.recv_exit_status()
+        client.close()
+        return exit_code, out, err
+    except Exception as e:
+        try:
+            client.close()
+        except Exception:
+            pass
+        return -1, "", str(e)
 
 
 def parse_token_value(raw_output):
@@ -130,8 +138,10 @@ def main():
     if changed:
         with open(CREDENTIALS_PATH, "w") as f:
             yaml.safe_dump(credentials, f)
-        import os
-        os.chmod(CREDENTIALS_PATH, 0o600)
+        try:
+            os.chmod(CREDENTIALS_PATH, 0o600)
+        except Exception:
+            pass
         print(f"\n[onboard] Tokens saved to {CREDENTIALS_PATH} (permission 600).")
     else:
         print("\n[onboard] No new hosts were onboarded.")

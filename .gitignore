@@ -188,5 +188,7 @@ inventory.db
 *.db-journal
 *.sqlite3
 scan.log
+web.log
+.web.pid
 .session_secret
 

@@ -655,11 +655,22 @@ def test_proxmox_connection(data):
 
 
 def test_vmware_connection(data):
+    host_id = data.get("id")
     host = data.get("host", "")
     port = int(data.get("port", 443))
     user = data.get("user", "")
     password = data.get("password", "")
     verify_ssl = bool(data.get("verify_ssl", False))
+
+    if not password and host_id:
+        try:
+            conn = get_connection()
+            row = conn.execute("SELECT password FROM inv_vmware_hosts WHERE id = ?", (host_id,)).fetchone()
+            conn.close()
+            if row and row["password"]:
+                password = row["password"]
+        except Exception:
+            pass
 
     port_ok, port_msg = test_tcp_port(host, port, timeout=3)
     if not port_ok:
@@ -668,12 +679,9 @@ def test_vmware_connection(data):
     try:
         from pyVim.connect import SmartConnect, Disconnect
         import ssl
-        context = ssl.create_default_context()
-        if not verify_ssl:
-            context.check_hostname = False
-            context.verify_mode = ssl.CERT_NONE
+        ssl_context = None if verify_ssl else ssl._create_unverified_context()
 
-        si = SmartConnect(host=host, user=user, pwd=password, port=port, sslContext=context)
+        si = SmartConnect(host=host, user=user, pwd=password, port=port, sslContext=ssl_context)
         about = si.content.about
         name_info = f"{about.fullName} (API: {about.apiVersion})"
         Disconnect(si)
@@ -683,9 +691,20 @@ def test_vmware_connection(data):
 
 
 def test_safeline_connection(data):
+    host_id = data.get("id")
     api_base = data.get("api_base", "").rstrip("/")
     api_token = data.get("api_token", "")
     verify_ssl = bool(data.get("verify_ssl", False))
+
+    if not api_token and host_id:
+        try:
+            conn = get_connection()
+            row = conn.execute("SELECT api_token FROM inv_safeline_hosts WHERE id = ?", (host_id,)).fetchone()
+            conn.close()
+            if row and row["api_token"]:
+                api_token = row["api_token"]
+        except Exception:
+            pass
 
     if not api_base.startswith("http://") and not api_base.startswith("https://"):
         api_base = f"https://{api_base}"
@@ -711,10 +730,21 @@ def test_safeline_connection(data):
 
 
 def test_npm_connection(data):
+    host_id = data.get("id")
     api_base = data.get("api_base", "").rstrip("/")
     username = data.get("username", "")
     password = data.get("password", "")
     verify_ssl = bool(data.get("verify_ssl", False))
+
+    if not password and host_id:
+        try:
+            conn = get_connection()
+            row = conn.execute("SELECT password FROM inv_npm_hosts WHERE id = ?", (host_id,)).fetchone()
+            conn.close()
+            if row and row["password"]:
+                password = row["password"]
+        except Exception:
+            pass
 
     if not api_base.startswith("http://") and not api_base.startswith("https://"):
         api_base = f"http://{api_base}"
@@ -734,6 +764,7 @@ def test_npm_connection(data):
         return {"status": "error", "message": f"Autentikasi NPM gagal (Status {resp.status_code}): {resp.text}"}
     except Exception as e:
         return {"status": "error", "message": f"Gagal menghubungi NPM API: {e}"}
+
 
 
 # Initialize tables and migrate existing YAML configs on first import

@@ -2172,6 +2172,285 @@
   [data-theme="dark"] .inv-checkbox-group label {
     color: #cbd5e1;
   }
+
+  /* Path Input + Browse Button */
+  .inv-path-input-group {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .inv-path-input-group input {
+    flex: 1;
+    min-width: 0;
+  }
+  .inv-browse-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 11px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .inv-browse-btn:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+  [data-theme="dark"] .inv-browse-btn {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+  }
+  [data-theme="dark"] .inv-browse-btn:hover {
+    background: #283548;
+    border-color: #60a5fa;
+    color: #93c5fd;
+  }
+
+  /* SSH Key File Browser Submodal */
+  .ssh-browser-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1200;
+    padding: 16px;
+  }
+  .ssh-browser-overlay.open {
+    display: flex;
+    animation: inv-modal-fade .12s ease-out;
+  }
+  .ssh-browser-card {
+    background: #fff;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 600px;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 24px 36px -8px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .ssh-browser-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .ssh-browser-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .ssh-browser-chip:hover:not(:disabled) {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+  .ssh-browser-chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .ssh-browser-drives {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    flex-wrap: wrap;
+  }
+  .ssh-browser-pathbar {
+    display: flex;
+    gap: 6px;
+    padding: 10px 16px 6px;
+  }
+  .ssh-browser-pathbar input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    outline: none;
+  }
+  .ssh-browser-pathbar input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  }
+  .ssh-browser-filter {
+    padding: 0 16px 8px;
+  }
+  .ssh-browser-filter input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-family: inherit;
+    outline: none;
+  }
+  .ssh-browser-filter input:focus {
+    border-color: #2563eb;
+  }
+  .ssh-browser-list {
+    height: 280px;
+    overflow-y: auto;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  .ssh-browser-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 8px 16px;
+    border: none;
+    border-bottom: 1px solid #f1f5f9;
+    background: transparent;
+    color: #0f172a;
+    font-size: 0.81rem;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .ssh-browser-item:hover {
+    background: #f1f5f9;
+  }
+  .ssh-browser-item.selected {
+    background: #dbeafe;
+    color: #1e3a8a;
+  }
+  .ssh-browser-item-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ssh-browser-key-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+    white-space: nowrap;
+  }
+  .ssh-browser-size {
+    font-size: 0.72rem;
+    color: #64748b;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: nowrap;
+  }
+  .ssh-browser-empty {
+    padding: 36px 16px;
+    text-align: center;
+    color: #64748b;
+    font-size: 0.82rem;
+  }
+  .ssh-browser-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #f8fafc;
+  }
+  .ssh-browser-selected-path {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.74rem;
+    color: #475569;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ssh-browser-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .ssh-browser-card {
+    background: #111827;
+    border-color: #1f2937;
+    color: #f8fafc;
+  }
+  [data-theme="dark"] .ssh-browser-toolbar,
+  [data-theme="dark"] .ssh-browser-footer {
+    background: #0b1120;
+    border-color: #1f2937;
+  }
+  [data-theme="dark"] .ssh-browser-chip {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+  }
+  [data-theme="dark"] .ssh-browser-chip:hover:not(:disabled) {
+    background: #283548;
+    border-color: #60a5fa;
+    color: #93c5fd;
+  }
+  [data-theme="dark"] .ssh-browser-pathbar input,
+  [data-theme="dark"] .ssh-browser-filter input {
+    background: #1e293b;
+    border-color: #334155;
+    color: #f8fafc;
+  }
+  [data-theme="dark"] .ssh-browser-list {
+    background: #111827;
+    border-color: #1f2937;
+  }
+  [data-theme="dark"] .ssh-browser-item {
+    color: #e2e8f0;
+    border-bottom-color: #1e293b;
+  }
+  [data-theme="dark"] .ssh-browser-item:hover {
+    background: #1e293b;
+  }
+  [data-theme="dark"] .ssh-browser-item.selected {
+    background: rgba(37, 99, 235, 0.3);
+    color: #bfdbfe;
+  }
+  [data-theme="dark"] .ssh-browser-key-badge {
+    background: rgba(22, 163, 74, 0.2);
+    color: #86efac;
+    border-color: rgba(34, 197, 94, 0.35);
+  }
+  [data-theme="dark"] .ssh-browser-size,
+  [data-theme="dark"] .ssh-browser-selected-path,
+  [data-theme="dark"] .ssh-browser-empty {
+    color: #94a3b8;
+  }
 </style>
 </head>
 <body>
@@ -2477,6 +2756,45 @@
           <button type="submit" id="inv-form-save-btn" class="modal-btn-save">Simpan Data</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Submodal: SSH Private Key File Browser -->
+  <div id="ssh-browser-overlay" class="ssh-browser-overlay" onclick="handleSshBrowserOverlayClick(event)">
+    <div class="ssh-browser-card" role="dialog" aria-modal="true" aria-labelledby="ssh-browser-title">
+      <div class="inv-form-header">
+        <h3 id="ssh-browser-title" class="inv-form-title">Pilih SSH Private Key</h3>
+        <button type="button" class="inv-modal-close" onclick="closeSshKeyBrowser()" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="ssh-browser-toolbar">
+        <button type="button" class="ssh-browser-chip" id="ssh-btn-sshdir" onclick="goSshBrowserQuick('ssh')">~/.ssh</button>
+        <button type="button" class="ssh-browser-chip" id="ssh-btn-home" onclick="goSshBrowserQuick('home')">Home</button>
+        <button type="button" class="ssh-browser-chip" id="ssh-btn-parent" onclick="goSshBrowserQuick('parent')">↑ Naik</button>
+        <div class="ssh-browser-drives" id="ssh-browser-drives"></div>
+      </div>
+      <div class="ssh-browser-pathbar">
+        <input type="text" id="ssh-browser-path-input" placeholder="Path folder..." onkeydown="if(event.key==='Enter'){event.preventDefault();loadSshBrowserDir(this.value);}">
+        <button type="button" class="ssh-browser-chip" onclick="loadSshBrowserDir(document.getElementById('ssh-browser-path-input').value)">Buka</button>
+      </div>
+      <div class="ssh-browser-filter">
+        <input type="text" id="ssh-browser-filter-input" placeholder="Filter nama file atau folder..." oninput="renderSshBrowserList()">
+      </div>
+      <div id="ssh-browser-alert" class="modal-alert" style="display:none; margin: 0 16px 8px;"></div>
+      <div class="ssh-browser-list" id="ssh-browser-list">
+        <div class="ssh-browser-empty">Memuat direktori...</div>
+      </div>
+      <div class="ssh-browser-footer">
+        <div class="ssh-browser-selected-path" id="ssh-browser-selected-path" title="">Belum ada file dipilih</div>
+        <div class="ssh-browser-footer-actions">
+          <button type="button" class="modal-btn-cancel" onclick="closeSshKeyBrowser()">Batal</button>
+          <button type="button" class="modal-btn-save" id="ssh-browser-select-btn" onclick="confirmSshBrowserSelection()" disabled>Pilih Key</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3487,7 +3805,13 @@ function renderSshSettings() {
         </div>
         <div class="inv-form-group" style="margin-bottom: 12px;">
           <label for="ssh-key">Path SSH Private Key</label>
-          <input type="text" id="ssh-key" value="${escapeHtml(cfg.key_path || '')}" placeholder="misal: C:/Users/user/.ssh/id_rsa_inventory">
+          <div class="inv-path-input-group">
+            <input type="text" id="ssh-key" value="${escapeHtml(cfg.key_path || '')}" placeholder="misal: C:/Users/user/.ssh/id_rsa_inventory">
+            <button type="button" class="inv-browse-btn" onclick="openSshKeyBrowser('ssh-key')" title="Browse file SSH private key">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span>Browse</span>
+            </button>
+          </div>
         </div>
         <div class="inv-form-row" style="margin-bottom: 16px;">
           <div class="inv-form-group">
@@ -3582,8 +3906,14 @@ function openAddHostModal() {
         </div>
       </div>
       <div class="inv-form-group">
-        <label>SSH Private Key Path</label>
-        <input type="text" name="ssh_key_path" placeholder="C:/Users/user/.ssh/id_rsa_inventory">
+        <label for="pve-ssh-key-path">SSH Private Key Path</label>
+        <div class="inv-path-input-group">
+          <input type="text" id="pve-ssh-key-path" name="ssh_key_path" placeholder="C:/Users/user/.ssh/id_rsa_inventory">
+          <button type="button" class="inv-browse-btn" onclick="openSshKeyBrowser('pve-ssh-key-path')" title="Browse file SSH private key">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <span>Browse</span>
+          </button>
+        </div>
       </div>
       <div class="inv-checkbox-group">
         <input type="checkbox" name="verify_ssl" id="pve-vssl">
@@ -3828,11 +4158,211 @@ function reimportFromYaml() {
     });
 }
 
+// ============================================================================
+// SSH Key File Browser Modal
+// ============================================================================
+const sshBrowserState = {
+  targetInputId: null,
+  currentDir: '',
+  parentDir: '',
+  sshDir: '',
+  homeDir: '',
+  entries: [],
+  selectedPath: ''
+};
+
+function openSshKeyBrowser(targetInputId) {
+  sshBrowserState.targetInputId = targetInputId;
+  sshBrowserState.selectedPath = '';
+  const overlay = document.getElementById('ssh-browser-overlay');
+  const filterInput = document.getElementById('ssh-browser-filter-input');
+  const targetInput = document.getElementById(targetInputId);
+  if (filterInput) filterInput.value = '';
+  updateSshBrowserSelectionUI('');
+  if (overlay) overlay.classList.add('open');
+
+  const initialVal = targetInput ? targetInput.value.trim() : '';
+  loadSshBrowserDir(initialVal);
+}
+
+function closeSshKeyBrowser() {
+  const overlay = document.getElementById('ssh-browser-overlay');
+  if (overlay) overlay.classList.remove('open');
+}
+
+function handleSshBrowserOverlayClick(e) {
+  if (e.target && e.target.id === 'ssh-browser-overlay') {
+    closeSshKeyBrowser();
+  }
+}
+
+function goSshBrowserQuick(dest) {
+  if (dest === 'ssh' && sshBrowserState.sshDir) {
+    loadSshBrowserDir(sshBrowserState.sshDir);
+  } else if (dest === 'home' && sshBrowserState.homeDir) {
+    loadSshBrowserDir(sshBrowserState.homeDir);
+  } else if (dest === 'parent' && sshBrowserState.parentDir) {
+    loadSshBrowserDir(sshBrowserState.parentDir);
+  }
+}
+
+function formatFileSize(bytes) {
+  if (bytes === null || bytes === undefined) return '';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function updateSshBrowserSelectionUI(path) {
+  sshBrowserState.selectedPath = path || '';
+  const label = document.getElementById('ssh-browser-selected-path');
+  const btn = document.getElementById('ssh-browser-select-btn');
+  if (label) {
+    label.textContent = path || 'Belum ada file dipilih';
+    label.title = path || '';
+  }
+  if (btn) btn.disabled = !path;
+}
+
+function loadSshBrowserDir(dirPath) {
+  const listEl = document.getElementById('ssh-browser-list');
+  const alertEl = document.getElementById('ssh-browser-alert');
+  if (alertEl) alertEl.style.display = 'none';
+  if (listEl) listEl.innerHTML = '<div class="ssh-browser-empty">Memuat direktori...</div>';
+
+  const url = dirPath
+    ? `/api/inventory/ssh-keys/browse?dir=${encodeURIComponent(dirPath)}`
+    : '/api/inventory/ssh-keys/browse';
+
+  fetch(url)
+    .then(async r => {
+      const contentType = r.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error(`Server mengembalikan HTTP ${r.status} (bukan JSON). Pastikan server web sudah di-restart.`);
+      }
+      const data = await r.json();
+      if (!r.ok || data.status !== 'success') {
+        throw new Error(data.message || 'Gagal membaca direktori');
+      }
+      return data;
+    })
+    .then(data => {
+      sshBrowserState.currentDir = data.current_dir || '';
+      sshBrowserState.parentDir = data.parent_dir || '';
+      sshBrowserState.sshDir = data.ssh_dir || '';
+      sshBrowserState.homeDir = data.home_dir || '';
+      sshBrowserState.entries = data.entries || [];
+
+      const pathInput = document.getElementById('ssh-browser-path-input');
+      if (pathInput) pathInput.value = sshBrowserState.currentDir;
+
+      const sshBtn = document.getElementById('ssh-btn-sshdir');
+      if (sshBtn) sshBtn.disabled = !sshBrowserState.sshDir;
+      const parentBtn = document.getElementById('ssh-btn-parent');
+      if (parentBtn) parentBtn.disabled = !sshBrowserState.parentDir;
+
+      const drivesEl = document.getElementById('ssh-browser-drives');
+      if (drivesEl) {
+        const drives = data.drives || [];
+        if (drives.length > 1) {
+          drivesEl.innerHTML = drives.map(d =>
+            `<button type="button" class="ssh-browser-chip" onclick="loadSshBrowserDir('${escapeHtml(d)}')">${escapeHtml(d)}</button>`
+          ).join('');
+        } else {
+          drivesEl.innerHTML = '';
+        }
+      }
+
+      const filterInput = document.getElementById('ssh-browser-filter-input');
+      if (filterInput) filterInput.value = '';
+      updateSshBrowserSelectionUI('');
+      renderSshBrowserList();
+    })
+    .catch(err => {
+      if (alertEl) {
+        alertEl.className = 'modal-alert error';
+        alertEl.textContent = err.message;
+        alertEl.style.display = 'flex';
+      }
+      if (listEl) {
+        listEl.innerHTML = `<div class="ssh-browser-empty">${escapeHtml(err.message)}</div>`;
+      }
+    });
+}
+
+function renderSshBrowserList() {
+  const listEl = document.getElementById('ssh-browser-list');
+  if (!listEl) return;
+  const filterVal = (document.getElementById('ssh-browser-filter-input')?.value || '').trim().toLowerCase();
+  const entries = sshBrowserState.entries.filter(item =>
+    !filterVal || item.name.toLowerCase().includes(filterVal)
+  );
+
+  if (entries.length === 0) {
+    listEl.innerHTML = '<div class="ssh-browser-empty">Tidak ada file atau folder di direktori ini.</div>';
+    return;
+  }
+
+  listEl.innerHTML = '';
+  entries.forEach(item => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ssh-browser-item' + (!item.is_dir && sshBrowserState.selectedPath === item.path ? ' selected' : '');
+
+    if (item.is_dir) {
+      btn.innerHTML = `
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span class="ssh-browser-item-name">${escapeHtml(item.name)}</span>
+        <span class="ssh-browser-size">Folder</span>`;
+      btn.addEventListener('click', () => loadSshBrowserDir(item.path));
+    } else {
+      const iconColor = item.is_key_candidate ? '#16a34a' : '#64748b';
+      const iconSvg = item.is_key_candidate
+        ? `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="${iconColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>`
+        : `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="${iconColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+      const badge = item.is_key_candidate ? '<span class="ssh-browser-key-badge">SSH Key</span>' : '';
+      btn.innerHTML = `
+        ${iconSvg}
+        <span class="ssh-browser-item-name">${escapeHtml(item.name)}</span>
+        ${badge}
+        <span class="ssh-browser-size">${escapeHtml(formatFileSize(item.size))}</span>`;
+      btn.addEventListener('click', () => {
+        updateSshBrowserSelectionUI(item.path);
+        listEl.querySelectorAll('.ssh-browser-item.selected').forEach(el => el.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+      btn.addEventListener('dblclick', () => {
+        updateSshBrowserSelectionUI(item.path);
+        confirmSshBrowserSelection();
+      });
+    }
+    listEl.appendChild(btn);
+  });
+}
+
+function confirmSshBrowserSelection() {
+  if (!sshBrowserState.selectedPath || !sshBrowserState.targetInputId) return;
+  const targetInput = document.getElementById(sshBrowserState.targetInputId);
+  if (targetInput) {
+    targetInput.value = sshBrowserState.selectedPath;
+    targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+    targetInput.focus();
+  }
+  closeSshKeyBrowser();
+}
+
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
+    if (document.getElementById('ssh-browser-overlay')?.classList.contains('open')) {
+      closeSshKeyBrowser();
+      return;
+    }
+    if (document.getElementById('inv-form-overlay')?.classList.contains('open')) {
+      closeInvFormModal();
+      return;
+    }
     closeSettingsDropdown();
     closeChangePasswordModal();
-    closeInvFormModal();
     closeInventoryModal();
   }
 });
