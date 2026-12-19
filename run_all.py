@@ -64,6 +64,11 @@ def main():
         help="Skip SSH scanning to guest VMs (collector_domains.py) for a much faster run.",
     )
     parser.add_argument(
+        "--skip-health",
+        action="store_true",
+        help="Skip public DNS/HTTP health probe (collector_health.py).",
+    )
+    parser.add_argument(
         "--serve",
         action="store_true",
         help="Automatically launch Web UI (app.py) at the end if not already active.",
@@ -75,30 +80,41 @@ def main():
     print("\n>>> STARTING INVENTORY PIPELINE SEQUENTIALLY...")
 
     # Step 1: Database Initialization
-    run_step("Step 1/7", "Database Initialization & Schema Migration", "init_db.py")
+    run_step("Step 1/9", "Database Initialization & Schema Migration", "init_db.py")
 
     # Step 2: Onboard Proxmox Nodes
-    run_step("Step 2/7", "Proxmox Host Onboarding (API Token Provisioning)", "onboard_proxmox_nodes.py")
+    run_step("Step 2/9", "Proxmox Host Onboarding (API Token Provisioning)", "onboard_proxmox_nodes.py")
 
     # Step 3: Collect Proxmox VMs/LXCs
-    run_step("Step 3/7", "Collect Proxmox VM/LXC & IP Data (Local & Public)", "collector_proxmox.py")
+    run_step("Step 3/9", "Collect Proxmox VM/LXC & IP Data (Local & Public)", "collector_proxmox.py")
 
     # Step 4: Collect VMware VMs (vCenter & ESXi)
-    run_step("Step 4/7", "Collect VMware VM & IP Data (vCenter & ESXi)", "collector_vmware.py")
+    run_step("Step 4/9", "Collect VMware VM & IP Data (vCenter & ESXi)", "collector_vmware.py")
 
     # Step 5: Collect Safeline WAF
-    run_step("Step 5/7", "Collect Domains & Upstreams from Safeline WAF", "collector_safeline.py")
+    run_step("Step 5/9", "Collect Domains & Upstreams from Safeline WAF", "collector_safeline.py")
 
     # Step 6: Collect Nginx Proxy Manager (NPM)
-    run_step("Step 6/7", "Collect Domains & Upstreams from Nginx Proxy Manager", "collector_npm.py")
+    run_step("Step 6/9", "Collect Domains & Upstreams from Nginx Proxy Manager", "collector_npm.py")
 
     # Step 7: Scan Nginx/aaPanel Domains via SSH
     if args.skip_ssh:
         print(f"\n{'='*65}")
-        print("[Step 7/7] Scan Nginx/aaPanel Domains via SSH: SKIPPED (--skip-ssh enabled)")
+        print("[Step 7/9] Scan Nginx/aaPanel Domains via SSH: SKIPPED (--skip-ssh enabled)")
         print(f"{'='*65}")
     else:
-        run_step("Step 7/7", "Scan Nginx/aaPanel Domains via SSH", "collector_domains.py")
+        run_step("Step 7/9", "Scan Nginx/aaPanel Domains via SSH", "collector_domains.py")
+
+    # Step 8: Sync Cloudflare DNS Records via API
+    run_step("Step 8/9", "Sync Cloudflare DNS Zones & Records (API)", "collector_cloudflare.py")
+
+    # Step 9: Check Public DNS, Cloudflare Proxy & HTTP/HTTPS Health
+    if args.skip_health:
+        print(f"\n{'='*65}")
+        print("[Step 9/9] Check Public DNS & HTTP Health: SKIPPED (--skip-health enabled)")
+        print(f"{'='*65}")
+    else:
+        run_step("Step 9/9", "Check Public DNS, Cloudflare Proxy & HTTP Health", "collector_health.py")
 
     total_duration = time.time() - total_start
     print(f"\n{'='*65}")
@@ -116,6 +132,9 @@ def main():
         total_domains = cur.execute("SELECT COUNT(DISTINCT domain) FROM domain_map").fetchone()[0]
         sl_vms = cur.execute("SELECT COUNT(DISTINCT found_on_ip) FROM domain_map WHERE source_type = 'safeline'").fetchone()[0]
         npm_vms = cur.execute("SELECT COUNT(DISTINCT found_on_ip) FROM domain_map WHERE source_type = 'npm'").fetchone()[0]
+        cf_recs = cur.execute("SELECT COUNT(*) FROM cloudflare_dns_records").fetchone()[0]
+        h_online = cur.execute("SELECT COUNT(*) FROM domain_health WHERE health_status IN ('online_direct', 'online_cf')").fetchone()[0]
+        h_offline = cur.execute("SELECT COUNT(*) FROM domain_health WHERE health_status = 'offline'").fetchone()[0]
         conn.close()
         print("\n[INVENTORY SUMMARY]")
         print(f"  * Total Proxmox & VMware VMs/LXCs : {total_vms}")
@@ -123,6 +142,8 @@ def main():
         print(f"  * Domains in Safeline WAF         : {sl_count}")
         print(f"  * Domains in Nginx Proxy Manager  : {npm_count}")
         print(f"  * Direct Web Server Domains       : {web_count}")
+        print(f"  * Cloudflare DNS Records (API)    : {cf_recs}")
+        print(f"  * Public Health (Online / Dead)   : {h_online} online / {h_offline} offline")
         print(f"  * Total Unique Domains Mapped     : {total_domains}")
     except Exception:
         pass

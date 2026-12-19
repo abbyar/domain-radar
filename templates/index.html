@@ -2926,6 +2926,200 @@
       border-color: #3b82f6;
       background: rgba(37, 99, 235, 0.25);
     }
+
+    /* 2-Way Public Health & Cloudflare UI */
+    .health-check-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.14), rgba(234, 88, 12, 0.08));
+      color: #fb923c;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .health-check-btn:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.25), rgba(234, 88, 12, 0.16));
+      border-color: rgba(249, 115, 22, 0.6);
+      color: #fdba74;
+    }
+    .health-check-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .health-check-btn.scanning svg {
+      animation: spin 1s linear infinite;
+    }
+
+    .health-pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: -4px 0 14px 0;
+    }
+    .health-pills-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #64748b;
+      margin-right: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .filter-pill.pill-h-online { border-color: #bbf7d0; color: #15803d; background: #f0fdf4; }
+    .filter-pill.pill-h-online.active { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .filter-pill.pill-h-cf { border-color: #fed7aa; color: #c2410c; background: #fff7ed; }
+    .filter-pill.pill-h-cf.active { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .filter-pill.pill-h-err { border-color: #fde68a; color: #b45309; background: #fffbeb; }
+    .filter-pill.pill-h-err.active { background: #d97706; color: #fff; border-color: #d97706; }
+    .filter-pill.pill-h-offline { border-color: #fecaca; color: #b91c1c; background: #fef2f2; }
+    .filter-pill.pill-h-offline.active { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .filter-pill.pill-h-ext { border-color: #bfdbfe; color: #1d4ed8; background: #eff6ff; }
+    .filter-pill.pill-h-ext.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .filter-pill.pill-h-orphan { border-color: #e9d5ff; color: #7e22ce; background: #faf5ff; }
+    .filter-pill.pill-h-orphan.active { background: #9333ea; color: #fff; border-color: #9333ea; }
+
+    .health-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 0.76rem;
+    }
+    .health-strip-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .health-strip-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .h-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .h-badge-online { background: #dcfce7; color: #166534; }
+    .h-badge-cf { background: #ffedd5; color: #9a3412; }
+    .h-badge-err { background: #fef3c7; color: #92400e; }
+    .h-badge-offline { background: #fee2e2; color: #991b1b; }
+    .h-badge-ext { background: #dbeafe; color: #1e40af; }
+    .h-badge-internal { background: #e2e8f0; color: #475569; }
+    .h-badge-unchecked { background: #f1f5f9; color: #64748b; }
+
+    .h-meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #475569;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.72rem;
+    }
+    .h-meta-chip b { color: #0f172a; font-weight: 600; }
+    .h-cf-origin {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: 5px;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      color: #9a3412;
+      font-size: 0.71rem;
+      font-weight: 600;
+    }
+    .badge-cf-orphan {
+      background: #f3e8ff;
+      color: #7e22ce;
+      border: 1px solid #d8b4fe;
+    }
+    .btn-recheck-one {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-recheck-one:hover:not(:disabled) {
+      border-color: #94a3b8;
+      color: #0f172a;
+      background: #f1f5f9;
+    }
+    .btn-recheck-one:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    [data-theme="dark"] .health-strip {
+      background: rgba(15, 23, 42, 0.65);
+      border-color: #1e293b;
+    }
+    [data-theme="dark"] .h-meta-chip { color: #94a3b8; }
+    [data-theme="dark"] .h-meta-chip b { color: #e2e8f0; }
+    [data-theme="dark"] .h-badge-online { background: rgba(22, 163, 74, 0.2); color: #4ade80; }
+    [data-theme="dark"] .h-badge-cf { background: rgba(234, 88, 12, 0.22); color: #fb923c; }
+    [data-theme="dark"] .h-badge-err { background: rgba(217, 119, 6, 0.22); color: #fbbf24; }
+    [data-theme="dark"] .h-badge-offline { background: rgba(220, 38, 38, 0.22); color: #f87171; }
+    [data-theme="dark"] .h-badge-ext { background: rgba(37, 99, 235, 0.22); color: #60a5fa; }
+    [data-theme="dark"] .h-badge-internal { background: rgba(100, 116, 139, 0.25); color: #cbd5e1; }
+    [data-theme="dark"] .h-badge-unchecked { background: #1e293b; color: #94a3b8; }
+    [data-theme="dark"] .h-cf-origin {
+      background: rgba(234, 88, 12, 0.15);
+      border-color: rgba(249, 115, 22, 0.35);
+      color: #fdba74;
+    }
+    [data-theme="dark"] .badge-cf-orphan {
+      background: rgba(147, 51, 234, 0.2);
+      color: #d8b4fe;
+      border-color: rgba(192, 132, 252, 0.35);
+    }
+    [data-theme="dark"] .btn-recheck-one {
+      background: #1e293b;
+      border-color: #334155;
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .btn-recheck-one:hover:not(:disabled) {
+      background: #334155;
+      color: #fff;
+    }
+    [data-theme="dark"] .filter-pill.pill-h-online { border-color: rgba(74, 222, 128, 0.3); color: #4ade80; background: rgba(22, 163, 74, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-online.active { background: #16a34a; color: #fff; }
+    [data-theme="dark"] .filter-pill.pill-h-cf { border-color: rgba(251, 146, 60, 0.3); color: #fb923c; background: rgba(234, 88, 12, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-cf.active { background: #ea580c; color: #fff; }
+    [data-theme="dark"] .filter-pill.pill-h-err { border-color: rgba(251, 191, 36, 0.3); color: #fbbf24; background: rgba(217, 119, 6, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-err.active { background: #d97706; color: #fff; }
+    [data-theme="dark"] .filter-pill.pill-h-offline { border-color: rgba(248, 113, 113, 0.3); color: #f87171; background: rgba(220, 38, 38, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-offline.active { background: #dc2626; color: #fff; }
+    [data-theme="dark"] .filter-pill.pill-h-ext { border-color: rgba(96, 165, 250, 0.3); color: #60a5fa; background: rgba(37, 99, 235, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-ext.active { background: #2563eb; color: #fff; }
+    [data-theme="dark"] .filter-pill.pill-h-orphan { border-color: rgba(216, 180, 254, 0.3); color: #d8b4fe; background: rgba(147, 51, 234, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-orphan.active { background: #9333ea; color: #fff; }
   </style>
 </head>
 
@@ -2987,7 +3181,7 @@
 
       <!-- Inventory Management Feature -->
       <button id="inventory-btn" class="inventory-btn" onclick="openInventoryModal()"
-        title="Kelola inventory Proxmox, VMware, Safeline & NPM di Database">
+        title="Kelola inventory Proxmox, VMware, Safeline, NPM & Cloudflare di Database">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round">
           <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
@@ -2997,6 +3191,18 @@
         </svg>
         <span>Inventory</span>
         <span id="inv-total-badge" class="inv-badge-count">...</span>
+      </button>
+
+      <!-- 2-Way Public Health & Cloudflare Sync -->
+      <button id="health-check-btn" class="health-check-btn" onclick="startHealthCheck()"
+        title="Sync Cloudflare API & cek status DNS/HTTP publik semua domain">
+        <svg id="health-check-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="2" y1="12" x2="22" y2="12" />
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        </svg>
+        <span id="health-check-label">Cek Publik &amp; CF</span>
       </button>
 
       <!-- Rescan Feature -->
@@ -3093,6 +3299,7 @@
     <div id="count">Loading domains...</div>
     <div id="filter-pills" class="pills-container"></div>
   </div>
+  <div id="health-pills" class="health-pills-row"></div>
   <div id="results"></div>
 
   {% if auth_enabled %}
@@ -3187,6 +3394,10 @@
         <button type="button" class="inv-tab-btn" id="tab-npm" onclick="switchInvTab('npm')">
           <span>NPM</span>
           <span id="inv-count-npm" class="inv-tab-count">0</span>
+        </button>
+        <button type="button" class="inv-tab-btn" id="tab-cloudflare" onclick="switchInvTab('cloudflare')">
+          <span>Cloudflare API</span>
+          <span id="inv-count-cloudflare" class="inv-tab-count">0</span>
         </button>
         <button type="button" class="inv-tab-btn" id="tab-overrides" onclick="switchInvTab('overrides')">
           <span>Manual Overrides</span>
@@ -3361,13 +3572,19 @@
     const bannerStep = document.getElementById('banner-step');
     const scannerStatus = document.getElementById('scanner-status');
     const scannerStatusText = document.getElementById('scanner-status-text');
+    const healthPillsEl = document.getElementById('health-pills');
+    const healthCheckBtn = document.getElementById('health-check-btn');
+    const healthCheckLabel = document.getElementById('health-check-label');
 
     let allData = [];
     let currentTypeFilter = 'all';
+    let currentHealthFilter = 'all';
     let rescanPollTimer = null;
+    let healthPollTimer = null;
     let bannerTimeout = null;
 
     function getEntryType(entry) {
+      if (entry.is_cf_orphan || entry.source_type === 'cloudflare_only') return 'cf_orphan';
       if (entry.proxy_type === 'npm' || entry.is_npm) return 'npm';
       if (entry.proxy_type === 'safeline' || entry.is_safeline || (entry.is_proxy && !entry.is_npm)) return 'safeline';
       return 'direct';
@@ -3380,6 +3597,167 @@
         currentTypeFilter = type;
       }
       filterAndRender();
+    }
+
+    function setHealthFilter(status) {
+      if (currentHealthFilter === status) {
+        currentHealthFilter = 'all';
+      } else {
+        currentHealthFilter = status;
+      }
+      filterAndRender();
+    }
+
+    function matchesHealthFilter(entry, filter) {
+      if (!filter || filter === 'all') return true;
+      if (filter === 'cf_orphan') return Boolean(entry.is_cf_orphan || entry.source_type === 'cloudflare_only');
+      const h = entry.health;
+      if (!h) return filter === 'unchecked';
+      if (filter === 'online') return h.health_status === 'online_direct' || h.health_status === 'online_cf';
+      if (filter === 'cloudflare') return Boolean(h.is_cloudflare || (entry.cf_record && entry.cf_record.proxied));
+      if (filter === 'origin_error') return h.health_status === 'origin_error';
+      if (filter === 'offline') return h.health_status === 'offline';
+      if (filter === 'external') return h.health_status === 'external';
+      return true;
+    }
+
+    function updateHealthPills(hCounts) {
+      if (!healthPillsEl) return;
+      const pill = (key, cls, label, count, title) => `
+        <button type="button" class="filter-pill ${cls}${currentHealthFilter === key ? ' active' : ''}" onclick="setHealthFilter('${key}')" title="${title}">
+          ${label} <b>${count}</b>
+        </button>`;
+
+      let html = `<span class="health-pills-label">Status Publik:</span>`;
+      html += pill('online', 'pill-h-online', '🟢 Online', hCounts.online, 'Domain aktif & bisa diakses publik');
+      html += pill('cloudflare', 'pill-h-cf', '☁️ Cloudflare', hCounts.cloudflare, 'Domain di belakang proxy Cloudflare');
+      html += pill('origin_error', 'pill-h-err', '🟠 Error/5xx', hCounts.origin_error, 'DNS aktif tetapi origin/HTTP error atau timeout');
+      html += pill('offline', 'pill-h-offline', '🔴 Offline / Sisa Lama', hCounts.offline, 'NXDOMAIN / DNS mati — kandidat sisa domain lama');
+      if (hCounts.external > 0) {
+        html += pill('external', 'pill-h-ext', '🔵 Pindah Server', hCounts.external, 'DNS aktif tapi mengarah ke IP luar infrastruktur');
+      }
+      if (hCounts.cf_orphan > 0) {
+        html += pill('cf_orphan', 'pill-h-orphan', '🟣 CF Orphan', hCounts.cf_orphan, 'Terdaftar di Cloudflare DNS tapi belum ada di proxy/web server internal');
+      }
+      if (currentHealthFilter !== 'all') {
+        html += `<button type="button" class="filter-pill pill-all" onclick="setHealthFilter('all')" title="Reset filter status publik">✕ Reset</button>`;
+      }
+      healthPillsEl.innerHTML = html;
+    }
+
+    function renderHealthStrip(entry) {
+      const h = entry.health;
+      const cf = entry.cf_record;
+      const safeDom = escapeHtml(entry.domain);
+
+      let badgeHtml = `<span class="h-badge h-badge-unchecked">⚪ Belum Dicek</span>`;
+      let metaParts = [];
+
+      if (h) {
+        switch (h.health_status) {
+          case 'online_direct':
+            badgeHtml = `<span class="h-badge h-badge-online">🟢 Online (Direct)</span>`;
+            break;
+          case 'online_cf':
+            badgeHtml = `<span class="h-badge h-badge-cf">☁️ Online (Cloudflare)</span>`;
+            break;
+          case 'origin_error':
+            badgeHtml = `<span class="h-badge h-badge-err">🟠 Origin / HTTP Error</span>`;
+            break;
+          case 'external':
+            badgeHtml = `<span class="h-badge h-badge-ext">🔵 Pindah Server (External)</span>`;
+            break;
+          case 'offline':
+            badgeHtml = `<span class="h-badge h-badge-offline">🔴 Offline / Sisa Lama</span>`;
+            break;
+          case 'internal':
+            badgeHtml = `<span class="h-badge h-badge-internal">🏠 Internal Only</span>`;
+            break;
+          case 'wildcard':
+            badgeHtml = `<span class="h-badge h-badge-internal">✱ Wildcard</span>`;
+            break;
+        }
+
+        if (h.http_status) {
+          const scheme = (h.http_scheme || 'http').toUpperCase();
+          const lat = (h.latency_ms !== null && h.latency_ms !== undefined) ? ` · ${h.latency_ms}ms` : '';
+          metaParts.push(`<span class="h-meta-chip"><b>${scheme} ${h.http_status}</b>${lat}</span>`);
+        } else if (h.http_error) {
+          metaParts.push(`<span class="h-meta-chip" title="${escapeHtml(h.http_error)}">⚠ ${escapeHtml(h.http_error)}</span>`);
+        } else if (h.dns_status && h.dns_status !== 'NOERROR' && h.dns_status !== 'WILDCARD' && h.dns_status !== 'INTERNAL') {
+          metaParts.push(`<span class="h-meta-chip">DNS: <b>${escapeHtml(h.dns_status)}</b></span>`);
+        }
+
+        if (h.ssl_expiry) {
+          metaParts.push(`<span class="h-meta-chip" title="SSL Certificate Expiry">🔒 ${escapeHtml(h.ssl_expiry)}</span>`);
+        }
+
+        if (h.resolved_ips) {
+          const firstIp = h.resolved_ips.split(',')[0];
+          metaParts.push(`<span class="h-meta-chip" title="Public DNS IPs: ${escapeHtml(h.resolved_ips)}">DNS → <b>${escapeHtml(firstIp)}</b></span>`);
+        }
+      }
+
+      // Show Cloudflare API origin details if synced
+      const cfOrigin = (cf && cf.content) || (h && h.cf_origin);
+      const cfProxied = cf ? Boolean(cf.proxied) : (h && h.cf_proxied === 1);
+      const cfZone = (cf && cf.zone_name) || (h && h.cf_zone);
+      if (cfOrigin) {
+        const modeTxt = cfProxied ? 'CF Proxied' : 'CF DNS-Only';
+        const zoneTxt = cfZone ? ` (${escapeHtml(cfZone)})` : '';
+        metaParts.push(`<span class="h-cf-origin" title="Cloudflare API Record${zoneTxt}">☁️ ${modeTxt} → ${escapeHtml(cfOrigin)}</span>`);
+      }
+
+      const canRecheck = !entry.domain.includes('*');
+      const recheckBtn = canRecheck
+        ? `<button type="button" class="btn-recheck-one" onclick="recheckSingleDomain('${safeDom}', this)" title="Cek ulang status DNS/HTTP publik domain ini">↻ Cek</button>`
+        : '';
+
+      return `<div class="health-strip">
+        <div class="health-strip-left">
+          ${badgeHtml}
+          ${metaParts.join('')}
+        </div>
+        <div class="health-strip-right">
+          ${recheckBtn}
+        </div>
+      </div>`;
+    }
+
+    function recheckSingleDomain(domain, btn) {
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳...';
+      }
+      fetch('/api/health-check/domain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain })
+      })
+        .then(r => {
+          if (handleAuthRedirect(r)) return null;
+          return r.json();
+        })
+        .then(res => {
+          if (res && res.status === 'success' && res.data) {
+            const dLower = domain.toLowerCase();
+            allData.forEach(item => {
+              if (item.domain && item.domain.toLowerCase() === dLower) {
+                item.health = res.data;
+              }
+            });
+            filterAndRender();
+          } else if (res && res.message) {
+            alert('Gagal cek domain: ' + res.message);
+          }
+        })
+        .catch(err => alert('Error cek domain: ' + err.message))
+        .finally(() => {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '↻ Cek';
+          }
+        });
     }
 
     function formatVmBreakdown(vmsMap) {
@@ -3516,6 +3894,27 @@
         return;
       }
       results.innerHTML = data.map(entry => {
+        const healthStripHtml = renderHealthStrip(entry);
+
+        if (entry.is_cf_orphan || entry.source_type === 'cloudflare_only') {
+          const cf = entry.cf_record || {};
+          const rtype = cf.record_type || 'DNS';
+          const target = cf.content || entry.found_on_ip || '-';
+          return `<div class="card">
+        <div class="card-header">
+          <div class="header-left">
+            <span class="domain-title">${escapeHtml(entry.domain)}</span>
+            <span class="badge badge-cf-orphan">CLOUDFLARE ONLY (${escapeHtml(rtype)})</span>
+          </div>
+          <div class="header-right">
+            <span class="backend-tag">CF Target: <code>${escapeHtml(target)}</code></span>
+          </div>
+        </div>
+        ${healthStripHtml}
+        <div class="chain">${vmBox(entry.web_vm, target, null)}</div>
+      </div>`;
+        }
+
         if (entry.is_proxy || entry.is_safeline || entry.is_npm) {
           let isNpm = (entry.proxy_type === 'npm' || entry.is_npm);
           let badgeClass = isNpm ? 'badge npm-badge' : 'badge safeline-badge';
@@ -3527,13 +3926,14 @@
           return `<div class="card">
         <div class="card-header">
           <div class="header-left">
-            <span class="domain-title">${entry.domain}</span>
-            <span class="${badgeClass}">${badgeText}${ruleBadge}</span>
+            <span class="domain-title">${escapeHtml(entry.domain)}</span>
+            <span class="${badgeClass}">${badgeText}${escapeHtml(ruleBadge)}</span>
           </div>
           <div class="header-right">
-            <span class="backend-tag">Backend Target: <code>${entry.backend_ip || '?'}:${entry.backend_port || '?'}</code></span>
+            <span class="backend-tag">Backend Target: <code>${escapeHtml(entry.backend_ip || '?')}:${escapeHtml(entry.backend_port || '?')}</code></span>
           </div>
         </div>
+        ${healthStripHtml}
         <div class="chain">
           ${vmBox(proxyVm, entry.found_on_ip, ptype)}
           <span class="arrow">→ forwarded to →</span>
@@ -3544,10 +3944,11 @@
         return `<div class="card">
       <div class="card-header">
         <div class="header-left">
-          <span class="domain-title">${entry.domain}</span>
-          <span class="badge">${entry.source_type}</span>
+          <span class="domain-title">${escapeHtml(entry.domain)}</span>
+          <span class="badge">${escapeHtml(entry.source_type)}</span>
         </div>
       </div>
+      ${healthStripHtml}
       <div class="chain">${vmBox(entry.web_vm, entry.found_on_ip, null)}</div>
     </div>`;
       }).join('');
@@ -3570,6 +3971,17 @@
 
       if (entry.found_on_ip && entry.found_on_ip.includes(query)) return true;
       if (entry.backend_ip && entry.backend_ip.includes(query)) return true;
+
+      if (entry.health) {
+        if (entry.health.resolved_ips && entry.health.resolved_ips.toLowerCase().includes(query)) return true;
+        if (entry.health.cf_origin && entry.health.cf_origin.toLowerCase().includes(query)) return true;
+        if (entry.health.cf_zone && entry.health.cf_zone.toLowerCase().includes(query)) return true;
+        if (entry.health.health_status && entry.health.health_status.toLowerCase().includes(query)) return true;
+      }
+      if (entry.cf_record) {
+        if (entry.cf_record.content && entry.cf_record.content.toLowerCase().includes(query)) return true;
+        if (entry.cf_record.zone_name && entry.cf_record.zone_name.toLowerCase().includes(query)) return true;
+      }
 
       const p = entry.proxy_vm || entry.safeline_vm;
       if (p) {
@@ -3614,6 +4026,15 @@
         direct: 0
       };
 
+      const hCounts = {
+        online: 0,
+        cloudflare: 0,
+        origin_error: 0,
+        offline: 0,
+        external: 0,
+        cf_orphan: 0
+      };
+
       const safelineVms = new Map();
       const npmVms = new Map();
 
@@ -3629,8 +4050,22 @@
         } else if (t === 'npm') {
           counts.npm++;
           if (key) npmVms.set(key, vmType);
-        } else {
+        } else if (t === 'direct') {
           counts.direct++;
+        }
+
+        if (entry.is_cf_orphan || entry.source_type === 'cloudflare_only') {
+          hCounts.cf_orphan++;
+        }
+        const h = entry.health;
+        if (h) {
+          if (h.health_status === 'online_direct' || h.health_status === 'online_cf') hCounts.online++;
+          if (h.is_cloudflare || (entry.cf_record && entry.cf_record.proxied)) hCounts.cloudflare++;
+          if (h.health_status === 'origin_error') hCounts.origin_error++;
+          if (h.health_status === 'offline') hCounts.offline++;
+          if (h.health_status === 'external') hCounts.external++;
+        } else if (entry.cf_record && entry.cf_record.proxied) {
+          hCounts.cloudflare++;
         }
       }
 
@@ -3641,10 +4076,15 @@
       counts.totalProxyVmCount = safelineVms.size + npmVms.size;
 
       updatePills(counts);
+      updateHealthPills(hCounts);
 
-      const finalFiltered = (currentTypeFilter === 'all')
+      const typeFiltered = (currentTypeFilter === 'all')
         ? textFiltered
         : textFiltered.filter(entry => getEntryType(entry) === currentTypeFilter);
+
+      const finalFiltered = (currentHealthFilter === 'all')
+        ? typeFiltered
+        : typeFiltered.filter(entry => matchesHealthFilter(entry, currentHealthFilter));
 
       const proxyBreakdown = [];
       if (counts.safelineVmCount > 0) proxyBreakdown.push(`<b>${counts.safelineVmText}</b> Safeline`);
@@ -3653,12 +4093,15 @@
 
       const proxyRowHtml = `<div class="proxy-count-row">Proxy Hosts: <b>${counts.totalProxyVmCount}</b> LXC/VM${proxyDetailText}</div>`;
 
-      if (!query && currentTypeFilter === 'all') {
+      if (!query && currentTypeFilter === 'all' && currentHealthFilter === 'all') {
         countEl.innerHTML = `<div>Total <b>${allData.length}</b> registered domains <span class="count-sub">(<b>${counts.safeline}</b> Safeline, <b>${counts.npm}</b> NPM)</span></div>${proxyRowHtml}`;
       } else {
         let filterLabels = [];
         if (currentTypeFilter !== 'all') {
           filterLabels.push(currentTypeFilter.toUpperCase());
+        }
+        if (currentHealthFilter !== 'all') {
+          filterLabels.push(currentHealthFilter.toUpperCase());
         }
         if (query) {
           filterLabels.push(`"${query}"`);
@@ -3811,6 +4254,97 @@
         .then(state => {
           if (state && state.is_running) {
             pollRescanStatus();
+          }
+        })
+        .catch(() => { });
+    }
+
+    /* 2-Way Public Health & Cloudflare Sync Management */
+    function startHealthCheck() {
+      if (!healthCheckBtn) return;
+      healthCheckBtn.disabled = true;
+      healthCheckBtn.classList.add('scanning');
+      if (healthCheckLabel) healthCheckLabel.textContent = 'Checking...';
+
+      fetch('/api/health-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sync_cf: true })
+      })
+        .then(async r => {
+          if (handleAuthRedirect(r)) return null;
+          const data = await r.json();
+          if (!r.ok && r.status !== 409) throw new Error(data.message || `HTTP ${r.status}`);
+          return data;
+        })
+        .then(res => {
+          if (!res) return;
+          pollHealthCheckStatus();
+        })
+        .catch(err => {
+          healthCheckBtn.disabled = false;
+          healthCheckBtn.classList.remove('scanning');
+          if (healthCheckLabel) healthCheckLabel.textContent = 'Cek Publik & CF';
+          showRescanToast('Gagal memulai cek publik: ' + err.message, 'error');
+        });
+    }
+
+    function pollHealthCheckStatus() {
+      if (healthPollTimer) clearTimeout(healthPollTimer);
+      fetch('/api/health-check/status')
+        .then(r => {
+          if (handleAuthRedirect(r)) return null;
+          return r.json();
+        })
+        .then(state => {
+          if (!state) return;
+          if (state.is_running) {
+            if (healthCheckBtn) {
+              healthCheckBtn.disabled = true;
+              healthCheckBtn.classList.add('scanning');
+            }
+            if (healthCheckLabel) healthCheckLabel.textContent = state.total > 0 ? `${state.checked}/${state.total}` : 'Checking...';
+            rescanBanner.className = 'visible running';
+            bannerSpinner.style.display = 'inline-block';
+            bannerMessage.textContent = state.phase || 'Checking public DNS & Cloudflare...';
+            bannerStep.textContent = state.total > 0 ? `${state.checked}/${state.total} domains` : '';
+            healthPollTimer = setTimeout(pollHealthCheckStatus, 1000);
+          } else {
+            if (healthCheckBtn) {
+              healthCheckBtn.disabled = false;
+              healthCheckBtn.classList.remove('scanning');
+            }
+            if (healthCheckLabel) healthCheckLabel.textContent = 'Cek Publik & CF';
+
+            if (state.status === 'completed') {
+              const hs = state.summary && state.summary.health ? state.summary.health : {};
+              const onlineN = (hs.online_direct || 0) + (hs.online_cf || 0);
+              const deadN = hs.offline || 0;
+              showRescanToast(`Cek Publik & CF selesai dalam ${state.duration}s (${onlineN} online, ${deadN} offline/sisa lama).`, 'completed');
+              loadDomains();
+            } else if (state.status === 'error') {
+              showRescanToast('Cek Publik gagal: ' + (state.error || 'Unknown error'), 'error');
+            }
+          }
+        })
+        .catch(() => {
+          if (healthCheckBtn) {
+            healthCheckBtn.disabled = false;
+            healthCheckBtn.classList.remove('scanning');
+          }
+          if (healthCheckLabel) healthCheckLabel.textContent = 'Cek Publik & CF';
+        });
+    }
+
+    function checkInitialHealthCheckStatus() {
+      fetch('/api/health-check/status')
+        .then(r => {
+          if (handleAuthRedirect(r)) return null;
+          return r.json();
+        })
+        .then(state => {
+          if (state && state.is_running) {
+            pollHealthCheckStatus();
           }
         })
         .catch(() => { });
@@ -4012,6 +4546,7 @@
       vmware: [],
       safeline: [],
       npm: [],
+      cloudflare: [],
       overrides: [],
       ssh: {}
     };
@@ -4062,7 +4597,7 @@
         .then(res => {
           if (res && res.status === 'success' && res.data) {
             const d = res.data;
-            const total = (d.proxmox_count || 0) + (d.vmware_count || 0) + (d.safeline_count || 0) + (d.npm_count || 0);
+            const total = (d.proxmox_count || 0) + (d.vmware_count || 0) + (d.safeline_count || 0) + (d.npm_count || 0) + (d.cloudflare_count || 0);
             const totalBadge = document.getElementById('inv-total-badge');
             if (totalBadge) totalBadge.textContent = total;
 
@@ -4077,6 +4612,9 @@
 
             const npmCount = document.getElementById('inv-count-npm');
             if (npmCount) npmCount.textContent = d.npm_count || 0;
+
+            const cfCount = document.getElementById('inv-count-cloudflare');
+            if (cfCount) cfCount.textContent = d.cloudflare_count || 0;
 
             const ovCount = document.getElementById('inv-count-overrides');
             if (ovCount) ovCount.textContent = d.overrides_count || 0;
@@ -4109,6 +4647,7 @@
             vmware: 'Tambah VMware',
             safeline: 'Tambah Safeline',
             npm: 'Tambah NPM',
+            cloudflare: 'Tambah Cloudflare API',
             overrides: 'Tambah Override'
           };
           const labelSpan = document.getElementById('inv-add-btn-label');
@@ -4307,6 +4846,35 @@
               <button type="button" class="inv-action-btn btn-del" onclick="deleteHostItem('npm', ${h.id}, '${escapeHtml(h.local_ip)}')" title="Hapus">Hapus</button>
             </div>
             <div id="test-res-npm-${h.id}"></div>
+          </td>
+        </tr>`;
+        });
+      } else if (currentInvTab === 'cloudflare') {
+        html += `
+      <thead>
+        <tr>
+          <th>Nama Akun</th>
+          <th>API Token</th>
+          <th>Account ID</th>
+          <th style="text-align: right;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>`;
+        filtered.forEach(h => {
+          html += `
+        <tr id="row-cloudflare-${h.id}">
+          <td><b>☁️ ${escapeHtml(h.name)}</b></td>
+          <td><code>${escapeHtml(h.token_masked || '••••••••')}</code></td>
+          <td>${h.account_id ? `<span class="inv-code-badge">${escapeHtml(h.account_id)}</span>` : '<span style="color:#94a3b8;font-size:0.75rem;">Semua Zone</span>'}</td>
+          <td>
+            <div class="inv-actions-cell">
+              <button type="button" class="inv-action-btn btn-test" onclick="testHostItem('cloudflare', ${h.id})" title="Test Koneksi & Izin Token Cloudflare">
+                <span>Test</span>
+              </button>
+              <button type="button" class="inv-action-btn" onclick="openEditHostModal('cloudflare', ${h.id})" title="Edit Akun">Edit</button>
+              <button type="button" class="inv-action-btn btn-del" onclick="deleteHostItem('cloudflare', ${h.id}, '${escapeHtml(h.name)}')" title="Hapus Akun">Hapus</button>
+            </div>
+            <div id="test-res-cloudflare-${h.id}"></div>
           </td>
         </tr>`;
         });
@@ -4593,6 +5161,25 @@
         <input type="checkbox" name="verify_ssl" id="npm-vssl">
         <label for="npm-vssl">Verifikasi Sertifikat SSL</label>
       </div>`;
+      } else if (currentInvTab === 'cloudflare') {
+        title.textContent = 'Tambah Akun Cloudflare API';
+        body.innerHTML = `
+      <div class="inv-form-group">
+        <label>Nama Akun (Unik, misal: cloudflare-prod)</label>
+        <input type="text" name="name" required autocomplete="off" placeholder="cloudflare-prod">
+      </div>
+      <div class="inv-form-group">
+        <label>Cloudflare API Token (Read-Only) <span style="color:#ef4444;">*</span></label>
+        <input type="password" name="api_token" required autocomplete="new-password" placeholder="Masukkan Bearer API Token Cloudflare">
+        <div style="font-size: 0.73rem; color: #64748b; margin-top: 4px; line-height: 1.45;">
+          Buat di <b>Cloudflare Dashboard → My Profile → API Tokens → Create Token</b> dengan izin Read-Only:
+          <code>Zone:Read</code> dan <code>DNS:Read</code>.
+        </div>
+      </div>
+      <div class="inv-form-group">
+        <label>Account ID (Opsional)</label>
+        <input type="text" name="account_id" autocomplete="off" data-lpignore="true" placeholder="Kosongkan untuk membaca semua zone yang dapat diakses token">
+      </div>`;
       } else if (currentInvTab === 'overrides') {
         title.textContent = 'Tambah Manual Domain Override';
         body.innerHTML = `
@@ -4675,10 +5262,14 @@
         }
       }
 
-      // Password fields are optional on edit
+      // Password & token fields are optional on edit
       if (form.elements['password']) {
         form.elements['password'].required = false;
         form.elements['password'].placeholder = '(Kosongkan jika tidak diubah)';
+      }
+      if (tabName === 'cloudflare' && form.elements['api_token']) {
+        form.elements['api_token'].required = false;
+        form.elements['api_token'].placeholder = '(Kosongkan jika API Token tidak diubah)';
       }
     }
 
@@ -5056,6 +5647,7 @@
     input.addEventListener('input', filterAndRender);
     loadDomains();
     checkInitialRescanStatus();
+    checkInitialHealthCheckStatus();
   </script>
 </body>
 

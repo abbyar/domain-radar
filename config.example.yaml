@@ -80,3 +80,12 @@ vmware_hosts:
     port: 443
     verify_ssl: false
 
+# Akun Cloudflare API (opsional, untuk deteksi 2 arah & membaca IP origin di balik proxy Cloudflare).
+# Buat API Token Read-Only di Cloudflare Dashboard -> My Profile -> API Tokens dengan permission:
+#   - Zone -> Zone -> Read
+#   - Zone -> DNS  -> Read
+cloudflare_accounts:
+  # - name: "cloudflare-prod"
+  #   api_token: "YOUR_CLOUDFLARE_READONLY_API_TOKEN"
+  #   account_id: ""   # opsional, kosongkan untuk membaca semua zone yang dapat diakses token
+

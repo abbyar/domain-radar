@@ -167,11 +167,25 @@ rescan_state = {
     "status": "idle",       # "idle", "running", "completed", "error"
     "current_step": "",
     "step_index": 0,
-    "total_steps": 7,
+    "total_steps": 9,
     "started_at": 0,
     "duration": 0,
     "error": None,
     "skip_ssh": False,
+}
+
+# Thread-safe public health & Cloudflare sync state tracking
+health_check_lock = threading.Lock()
+health_check_state = {
+    "is_running": False,
+    "status": "idle",       # "idle", "running", "completed", "error"
+    "phase": "",
+    "checked": 0,
+    "total": 0,
+    "started_at": 0,
+    "duration": 0,
+    "summary": None,
+    "error": None,
 }
 
 
@@ -222,14 +236,38 @@ def search_domain(domain=""):
             (pattern, wildcard_candidate or "", domain, f"{domain}%"),
         ).fetchall()
 
+    # Preload public health & Cloudflare DNS maps for fast enrichment
+    health_map = {}
+    try:
+        for hrow in conn.execute("SELECT * FROM domain_health").fetchall():
+            health_map[hrow["domain"].lower()] = dict(hrow)
+    except sqlite3.OperationalError:
+        pass
+
+    cf_map = {}
+    try:
+        for crow in conn.execute("SELECT * FROM cloudflare_dns_records").fetchall():
+            cd = crow["domain"].lower()
+            existing = cf_map.get(cd)
+            if existing is None or (crow["proxied"] and not existing["proxied"]) or (crow["record_type"] == "A" and existing["record_type"] != "A"):
+                cf_map[cd] = dict(crow)
+    except sqlite3.OperationalError:
+        pass
+
+    mapped_domains = set()
     results = []
     seen = set()
     for row in rows:
+        d_lower = row["domain"].lower()
+        mapped_domains.add(d_lower)
         entry = {
             "domain": row["domain"],
             "source_type": row["source_type"],
             "found_on_ip": row["found_on_ip"],
             "web_vm": resolve_vm(conn, row["found_on_ip"]),
+            "health": health_map.get(d_lower),
+            "cf_record": cf_map.get(d_lower),
+            "is_cf_orphan": False,
         }
         if row["source_type"] in ("safeline", "npm"):
             # For reverse proxy entries (Safeline / NPM):
@@ -299,6 +337,28 @@ def search_domain(domain=""):
         if card_key not in seen:
             seen.add(card_key)
             results.append(entry)
+
+    # 2-Way Reverse Direction: include Cloudflare DNS records not present in internal domain_map
+    if cf_map:
+        all_internal = {r[0].lower() for r in conn.execute("SELECT DISTINCT domain FROM domain_map").fetchall()}
+        for cf_domain, cf_rec in sorted(cf_map.items()):
+            if cf_domain in all_internal or cf_domain in mapped_domains:
+                continue
+            if domain and domain not in cf_domain:
+                continue
+            origin_vm = resolve_vm(conn, cf_rec.get("content"))
+            results.append({
+                "domain": cf_domain,
+                "source_type": "cloudflare_only",
+                "found_on_ip": cf_rec.get("content") or "",
+                "is_proxy": False,
+                "is_safeline": False,
+                "is_npm": False,
+                "is_cf_orphan": True,
+                "web_vm": origin_vm,
+                "cf_record": cf_rec,
+                "health": health_map.get(cf_domain),
+            })
 
     conn.close()
     return results
@@ -480,6 +540,36 @@ def api_stats():
     npm_domains = conn.execute("SELECT COUNT(*) FROM domain_map WHERE source_type = 'npm'").fetchone()[0]
     safeline_proxy_vms = conn.execute("SELECT COUNT(DISTINCT found_on_ip) FROM domain_map WHERE source_type = 'safeline'").fetchone()[0]
     npm_proxy_vms = conn.execute("SELECT COUNT(DISTINCT found_on_ip) FROM domain_map WHERE source_type = 'npm'").fetchone()[0]
+
+    cf_records = 0
+    cf_orphan = 0
+    health_online = 0
+    health_cloudflare = 0
+    health_offline = 0
+    health_origin_error = 0
+    health_external = 0
+    health_checked_at = None
+
+    try:
+        cf_records = conn.execute("SELECT COUNT(DISTINCT domain) FROM cloudflare_dns_records").fetchone()[0]
+        cf_orphan = conn.execute(
+            """SELECT COUNT(DISTINCT domain) FROM cloudflare_dns_records
+               WHERE lower(domain) NOT IN (SELECT DISTINCT lower(domain) FROM domain_map)"""
+        ).fetchone()[0]
+    except sqlite3.OperationalError:
+        pass
+
+    try:
+        health_online = conn.execute("SELECT COUNT(*) FROM domain_health WHERE health_status IN ('online_direct', 'online_cf')").fetchone()[0]
+        health_cloudflare = conn.execute("SELECT COUNT(*) FROM domain_health WHERE is_cloudflare = 1").fetchone()[0]
+        health_offline = conn.execute("SELECT COUNT(*) FROM domain_health WHERE health_status = 'offline'").fetchone()[0]
+        health_origin_error = conn.execute("SELECT COUNT(*) FROM domain_health WHERE health_status = 'origin_error'").fetchone()[0]
+        health_external = conn.execute("SELECT COUNT(*) FROM domain_health WHERE health_status = 'external'").fetchone()[0]
+        row_ts = conn.execute("SELECT MAX(checked_at) FROM domain_health").fetchone()
+        health_checked_at = row_ts[0] if row_ts else None
+    except sqlite3.OperationalError:
+        pass
+
     conn.close()
     return jsonify({
         "total_vms": total_vms,
@@ -489,6 +579,14 @@ def api_stats():
         "safeline_proxy_vms": safeline_proxy_vms,
         "npm_proxy_vms": npm_proxy_vms,
         "total_proxy_vms": safeline_proxy_vms + npm_proxy_vms,
+        "cf_records": cf_records,
+        "cf_orphan": cf_orphan,
+        "health_online": health_online,
+        "health_cloudflare": health_cloudflare,
+        "health_offline": health_offline,
+        "health_origin_error": health_origin_error,
+        "health_external": health_external,
+        "health_checked_at": health_checked_at,
     })
 
 
@@ -512,7 +610,7 @@ def api_rescan():
             "status": "running",
             "current_step": "Starting inventory pipeline...",
             "step_index": 0,
-            "total_steps": 7,
+            "total_steps": 9,
             "started_at": time.time(),
             "duration": 0,
             "error": None,
@@ -533,6 +631,104 @@ def api_rescan():
 def api_rescan_status():
     with rescan_lock:
         return jsonify(dict(rescan_state))
+
+
+def _run_health_check_worker(sync_cf=True):
+    global health_check_state
+    start_time = time.time()
+    try:
+        cf_summary = None
+        if sync_cf:
+            with health_check_lock:
+                health_check_state["phase"] = "Syncing Cloudflare DNS records..."
+            import collector_cloudflare
+            cf_summary = collector_cloudflare.collect(CONFIG, DB_PATH)
+
+        with health_check_lock:
+            health_check_state["phase"] = "Checking public DNS & HTTP/HTTPS..."
+
+        def on_progress(checked, total):
+            with health_check_lock:
+                health_check_state["checked"] = checked
+                health_check_state["total"] = total
+                health_check_state["phase"] = f"Checking public DNS & HTTP ({checked}/{total})..."
+
+        import collector_health
+        h_summary = collector_health.collect(CONFIG, DB_PATH, progress_cb=on_progress)
+        duration = round(time.time() - start_time, 1)
+
+        with health_check_lock:
+            health_check_state["status"] = "completed"
+            health_check_state["phase"] = "Public health & Cloudflare sync completed."
+            health_check_state["summary"] = {"cloudflare": cf_summary, "health": h_summary}
+            health_check_state["error"] = None
+            health_check_state["is_running"] = False
+            health_check_state["duration"] = duration
+    except Exception as e:
+        duration = round(time.time() - start_time, 1)
+        with health_check_lock:
+            health_check_state["status"] = "error"
+            health_check_state["phase"] = "Public health check failed."
+            health_check_state["error"] = str(e)
+            health_check_state["is_running"] = False
+            health_check_state["duration"] = duration
+
+
+@app.route("/api/health-check", methods=["POST", "GET"])
+def api_health_check():
+    global health_check_state
+    data = request.get_json(silent=True) or {}
+    sync_cf_val = data.get("sync_cf", request.args.get("sync_cf", "true"))
+    sync_cf = str(sync_cf_val).lower() not in ("0", "false", "no")
+
+    with health_check_lock:
+        if health_check_state["is_running"]:
+            return jsonify({
+                "status": "running",
+                "message": "Public health check is already running.",
+                "state": dict(health_check_state),
+            }), 409
+
+        health_check_state.update({
+            "is_running": True,
+            "status": "running",
+            "phase": "Initializing public health check...",
+            "checked": 0,
+            "total": 0,
+            "started_at": time.time(),
+            "duration": 0,
+            "summary": None,
+            "error": None,
+        })
+
+    thread = threading.Thread(target=_run_health_check_worker, args=(sync_cf,), daemon=True)
+    thread.start()
+
+    return jsonify({
+        "status": "started",
+        "message": "Public health & Cloudflare check started.",
+        "sync_cf": sync_cf,
+    })
+
+
+@app.route("/api/health-check/status")
+def api_health_check_status():
+    with health_check_lock:
+        return jsonify(dict(health_check_state))
+
+
+@app.route("/api/health-check/domain", methods=["POST"])
+def api_health_check_single():
+    data = request.get_json(silent=True) or {}
+    domain = str(data.get("domain", "")).strip().lower()
+    if not domain:
+        return jsonify({"status": "error", "message": "Parameter 'domain' wajib diisi."}), 400
+    try:
+        import collector_health
+        res = collector_health.check_single_domain(domain, DB_PATH)
+        return jsonify({"status": "success", "data": res})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 
 # ============================================================================
@@ -713,6 +909,44 @@ def api_inventory_overrides():
 def api_inventory_override_delete(host_id):
     inventory_store.delete_manual_override(host_id)
     return jsonify({"status": "success", "message": "Manual override berhasil dihapus."})
+
+
+# Cloudflare API Accounts
+@app.route("/api/inventory/cloudflare", methods=["GET", "POST"])
+def api_inventory_cloudflare():
+    if request.method == "GET":
+        accounts = inventory_store.get_cloudflare_accounts()
+        for acc in accounts:
+            tok = acc.get("api_token") or ""
+            acc["token_masked"] = (tok[:4] + "••••••••" + tok[-4:]) if len(tok) > 10 else ("••••••••" if tok else "")
+            acc.pop("api_token", None)
+        return jsonify({"status": "success", "data": accounts})
+    data = request.get_json(silent=True) or request.form.to_dict()
+    try:
+        inventory_store.save_cloudflare_account(data)
+        return jsonify({"status": "success", "message": f"Akun Cloudflare '{data.get('name')}' berhasil disimpan."})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 400
+
+
+@app.route("/api/inventory/cloudflare/<int:host_id>", methods=["PUT", "DELETE"])
+def api_inventory_cloudflare_item(host_id):
+    if request.method == "DELETE":
+        inventory_store.delete_cloudflare_account(host_id)
+        return jsonify({"status": "success", "message": "Akun Cloudflare berhasil dihapus."})
+    data = request.get_json(silent=True) or request.form.to_dict()
+    try:
+        inventory_store.save_cloudflare_account(data, host_id=host_id)
+        return jsonify({"status": "success", "message": "Akun Cloudflare berhasil diperbarui."})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 400
+
+
+@app.route("/api/inventory/cloudflare/test", methods=["POST"])
+def api_inventory_cloudflare_test():
+    data = request.get_json(silent=True) or request.form.to_dict()
+    res = inventory_store.test_cloudflare_connection(data)
+    return jsonify(res)
 
 
 # SSH Default

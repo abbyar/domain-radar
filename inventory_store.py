@@ -110,8 +110,57 @@ def init_tables():
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS inv_cloudflare_accounts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL UNIQUE,
+        api_token TEXT NOT NULL,
+        account_id TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS cloudflare_dns_records (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        account_name TEXT NOT NULL,
+        zone_id TEXT NOT NULL,
+        zone_name TEXT NOT NULL,
+        record_id TEXT NOT NULL,
+        domain TEXT NOT NULL,
+        record_type TEXT NOT NULL,
+        content TEXT NOT NULL,
+        proxied INTEGER DEFAULT 0,
+        ttl INTEGER DEFAULT 1,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(zone_id, record_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS domain_health (
+        domain TEXT PRIMARY KEY,
+        dns_status TEXT,
+        resolved_ips TEXT,
+        cname_target TEXT,
+        is_cloudflare INTEGER DEFAULT 0,
+        cf_proxied INTEGER,
+        cf_origin TEXT,
+        cf_zone TEXT,
+        cf_account TEXT,
+        http_status INTEGER,
+        http_scheme TEXT,
+        final_url TEXT,
+        latency_ms INTEGER,
+        ssl_valid INTEGER,
+        ssl_expiry TEXT,
+        http_error TEXT,
+        points_to_us INTEGER,
+        health_status TEXT,
+        checked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE INDEX IF NOT EXISTS idx_inv_pve_name ON inv_proxmox_hosts(name);
     CREATE INDEX IF NOT EXISTS idx_inv_vmware_name ON inv_vmware_hosts(name);
+    CREATE INDEX IF NOT EXISTS idx_cf_domain ON cloudflare_dns_records(domain);
+    CREATE INDEX IF NOT EXISTS idx_cf_content ON cloudflare_dns_records(content);
+    CREATE INDEX IF NOT EXISTS idx_health_status ON domain_health(health_status);
     """)
 
     # Seamless schema migrations for existing databases
@@ -143,7 +192,7 @@ def auto_migrate_from_yaml(config_path="config.yaml", force=False):
 
     conn = get_connection()
     cur = conn.cursor()
-    counts = {"proxmox": 0, "vmware": 0, "safeline": 0, "npm": 0, "overrides": 0}
+    counts = {"proxmox": 0, "vmware": 0, "safeline": 0, "npm": 0, "overrides": 0, "cloudflare": 0}
 
     # 1. Proxmox Hosts
     pve_count = cur.execute("SELECT COUNT(*) FROM inv_proxmox_hosts").fetchone()[0]
@@ -259,6 +308,28 @@ def auto_migrate_from_yaml(config_path="config.yaml", force=False):
             INSERT INTO inv_settings (key, value) VALUES ('ssh_default', ?)
             ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=CURRENT_TIMESTAMP
         """, (json.dumps(ssh_def),))
+
+    # 7. Cloudflare Accounts
+    cf_count = cur.execute("SELECT COUNT(*) FROM inv_cloudflare_accounts").fetchone()[0]
+    if (cf_count == 0 or force) and "cloudflare_accounts" in cfg:
+        for h in cfg.get("cloudflare_accounts") or []:
+            try:
+                if not h.get("name") or not h.get("api_token"):
+                    continue
+                cur.execute("""
+                    INSERT INTO inv_cloudflare_accounts (name, api_token, account_id)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(name) DO UPDATE SET
+                        api_token=excluded.api_token, account_id=excluded.account_id,
+                        updated_at=CURRENT_TIMESTAMP
+                """, (
+                    str(h.get("name")).strip(),
+                    str(h.get("api_token")).strip(),
+                    str(h.get("account_id") or "").strip(),
+                ))
+                counts["cloudflare"] += 1
+            except Exception:
+                pass
 
     conn.commit()
     conn.close()
@@ -398,6 +469,22 @@ def set_ssh_default(ssh_dict):
     conn.close()
 
 
+def get_cloudflare_accounts():
+    init_tables()
+    conn = get_connection()
+    rows = conn.execute("SELECT * FROM inv_cloudflare_accounts ORDER BY name ASC").fetchall()
+    conn.close()
+    return [
+        {
+            "id": r["id"],
+            "name": r["name"],
+            "api_token": r["api_token"],
+            "account_id": r["account_id"] or "",
+        }
+        for r in rows
+    ]
+
+
 def get_inventory_summary():
     """Returns quick counts for UI dashboard badges."""
     init_tables()
@@ -408,6 +495,7 @@ def get_inventory_summary():
         "safeline_count": conn.execute("SELECT COUNT(*) FROM inv_safeline_hosts").fetchone()[0],
         "npm_count": conn.execute("SELECT COUNT(*) FROM inv_npm_hosts").fetchone()[0],
         "overrides_count": conn.execute("SELECT COUNT(*) FROM inv_manual_overrides").fetchone()[0],
+        "cloudflare_count": conn.execute("SELECT COUNT(*) FROM inv_cloudflare_accounts").fetchone()[0],
     }
     conn.close()
     return summary
@@ -809,6 +897,113 @@ def delete_manual_override(host_id):
     conn.execute("DELETE FROM inv_manual_overrides WHERE id=?", (host_id,))
     conn.commit()
     conn.close()
+
+
+# 6. Cloudflare Accounts CRUD
+def save_cloudflare_account(data, host_id=None):
+    name = str(data.get("name", "")).strip()
+    api_token = str(data.get("api_token", "")).strip()
+    account_id = str(data.get("account_id", "")).strip()
+
+    if not name:
+        raise ValueError("Nama akun Cloudflare wajib diisi.")
+
+    conn = get_connection()
+    cur = conn.cursor()
+    if host_id:
+        if api_token:
+            cur.execute("""
+                UPDATE inv_cloudflare_accounts
+                SET name=?, api_token=?, account_id=?, updated_at=CURRENT_TIMESTAMP
+                WHERE id=?
+            """, (name, api_token, account_id, host_id))
+        else:
+            cur.execute("""
+                UPDATE inv_cloudflare_accounts
+                SET name=?, account_id=?, updated_at=CURRENT_TIMESTAMP
+                WHERE id=?
+            """, (name, account_id, host_id))
+    else:
+        if not api_token:
+            raise ValueError("API Token Cloudflare wajib diisi.")
+        cur.execute("""
+            INSERT INTO inv_cloudflare_accounts (name, api_token, account_id)
+            VALUES (?, ?, ?)
+        """, (name, api_token, account_id))
+    conn.commit()
+    conn.close()
+
+
+def delete_cloudflare_account(host_id):
+    conn = get_connection()
+    row = conn.execute("SELECT name FROM inv_cloudflare_accounts WHERE id=?", (host_id,)).fetchone()
+    conn.execute("DELETE FROM inv_cloudflare_accounts WHERE id=?", (host_id,))
+    if row:
+        conn.execute("DELETE FROM cloudflare_dns_records WHERE account_name=?", (row["name"],))
+    conn.commit()
+    conn.close()
+
+
+def test_cloudflare_connection(data):
+    host_id = data.get("id")
+    api_token = str(data.get("api_token", "")).strip()
+    account_id = str(data.get("account_id", "")).strip()
+
+    if not api_token and host_id:
+        try:
+            conn = get_connection()
+            row = conn.execute("SELECT api_token, account_id FROM inv_cloudflare_accounts WHERE id = ?", (host_id,)).fetchone()
+            conn.close()
+            if row and row["api_token"]:
+                api_token = row["api_token"]
+                if not account_id and row["account_id"]:
+                    account_id = row["account_id"]
+        except Exception:
+            pass
+
+    if not api_token:
+        return {"status": "error", "message": "API Token Cloudflare belum diisi."}
+
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Content-Type": "application/json",
+    }
+    try:
+        # 1. Verify token
+        verify_resp = requests.get(
+            "https://api.cloudflare.com/client/v4/user/tokens/verify",
+            headers=headers,
+            timeout=8,
+        )
+        v_data = verify_resp.json() if verify_resp.headers.get("content-type", "").startswith("application/json") else {}
+        if verify_resp.status_code != 200 or not v_data.get("success"):
+            err_msgs = [e.get("message", "") for e in v_data.get("errors", [])]
+            detail = "; ".join(err_msgs) or f"HTTP {verify_resp.status_code}"
+            return {"status": "error", "message": f"Token Cloudflare tidak valid: {detail}"}
+
+        # 2. List zones to confirm Zone:Read permission
+        params = {"per_page": 20}
+        if account_id:
+            params["account.id"] = account_id
+        zones_resp = requests.get(
+            "https://api.cloudflare.com/client/v4/zones",
+            headers=headers,
+            params=params,
+            timeout=8,
+        )
+        z_data = zones_resp.json() if zones_resp.headers.get("content-type", "").startswith("application/json") else {}
+        if zones_resp.status_code != 200 or not z_data.get("success"):
+            return {"status": "warning", "message": "Token valid, tetapi tidak memiliki izin Zone:Read untuk membaca daftar domain."}
+
+        total_zones = z_data.get("result_info", {}).get("total_count", len(z_data.get("result", [])))
+        sample_names = [z.get("name") for z in z_data.get("result", [])[:3]]
+        sample_str = f" ({', '.join(sample_names)}{', ...' if total_zones > 3 else ''})" if sample_names else ""
+        return {
+            "status": "success",
+            "message": f"Berhasil terhubung ke Cloudflare API! Ditemukan {total_zones} zone{sample_str}."
+        }
+    except Exception as e:
+        return {"status": "error", "message": f"Gagal menghubungi Cloudflare API: {e}"}
 
 
 # ============================================================================
