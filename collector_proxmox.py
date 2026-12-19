@@ -130,10 +130,10 @@ def collect(config, db_path, credentials):
             print(f"  FAILED connecting to {name}: {e}")
             continue
 
-        known_hosts = {h["name"] for h in proxmox_hosts}
+        known_hosts = {h["name"].lower() for h in proxmox_hosts}
         for node in nodes:
             node_name = node["node"]
-            if node_name in known_hosts and node_name != host_cfg["name"]:
+            if node_name.lower() in known_hosts and node_name.lower() != host_cfg["name"].lower():
                 continue
 
             try:

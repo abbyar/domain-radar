@@ -32,16 +32,35 @@ TOKEN_ADD_CMD = f"pveum user token add {INVENTORY_USER} {TOKEN_NAME} --privsep 0
 TOKEN_REMOVE_CMD = f"pveum user token remove {INVENTORY_USER} {TOKEN_NAME}"
 
 
+def get_ssh_passphrase():
+    pw = os.environ.get("SSH_KEY_PASSPHRASE")
+    if pw:
+        return pw
+    pw_file = os.environ.get("SSH_KEY_PASSPHRASE_FILE")
+    if pw_file and os.path.exists(pw_file):
+        with open(pw_file, "r", encoding="utf-8") as f:
+            return f.read().strip()
+    return None
+
+
 def ssh_exec(host_cfg, cmd):
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     try:
-        client.connect(
-            host_cfg["ssh_host"],
+        connect_kwargs = dict(
             port=host_cfg.get("ssh_port", 22),
             username=host_cfg.get("ssh_user", "root"),
             key_filename=host_cfg["ssh_key_path"],
             timeout=10,
+        )
+        passphrase = get_ssh_passphrase()
+        if passphrase:
+            connect_kwargs["passphrase"] = passphrase
+            connect_kwargs["look_for_keys"] = False
+            connect_kwargs["allow_agent"] = False
+        client.connect(
+            host_cfg["ssh_host"],
+            **connect_kwargs,
         )
         stdin, stdout, stderr = client.exec_command(cmd, timeout=20)
         out = stdout.read().decode(errors="ignore")
@@ -74,6 +93,11 @@ def parse_token_value(raw_output):
 
 def onboard_host(host_cfg):
     name = host_cfg["name"]
+    slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", name).strip("-").lower() or "host"
+    token_name = f"{TOKEN_NAME}-{slug}"
+    token_add_cmd = f"pveum user token add {INVENTORY_USER} {token_name} --privsep 0 --output-format json"
+    token_remove_cmd = f"pveum user token remove {INVENTORY_USER} {token_name}"
+
     print(f"[onboard] {name} ({host_cfg['ssh_host']}) ...")
 
     code, out, err = ssh_exec(host_cfg, BOOTSTRAP_CMDS)
@@ -81,11 +105,11 @@ def onboard_host(host_cfg):
         print(f"  FAILED to bootstrap user/role: {err.strip()}")
         return None
 
-    code, out, err = ssh_exec(host_cfg, TOKEN_ADD_CMD)
+    code, out, err = ssh_exec(host_cfg, token_add_cmd)
     if code != 0 and "already exists" in (err + out).lower():
         print("  Token already exists, regenerating secret ...")
-        ssh_exec(host_cfg, TOKEN_REMOVE_CMD)
-        code, out, err = ssh_exec(host_cfg, TOKEN_ADD_CMD)
+        ssh_exec(host_cfg, token_remove_cmd)
+        code, out, err = ssh_exec(host_cfg, token_add_cmd)
 
     if code != 0:
         print(f"  FAILED to generate token: {err.strip()}")
@@ -96,10 +120,10 @@ def onboard_host(host_cfg):
         print(f"  FAILED to parse token from output:\n{out}")
         return None
 
-    print(f"  Success, token created for {INVENTORY_USER}!{TOKEN_NAME}")
+    print(f"  Success, token created for {INVENTORY_USER}!{token_name}")
     return {
         "user": INVENTORY_USER,
-        "token_name": TOKEN_NAME,
+        "token_name": token_name,
         "token_value": token_value,
     }
 
