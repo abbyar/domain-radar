@@ -633,6 +633,45 @@ def get_discovered_panels():
     return result
 
 
+def get_domains_for_host(local_ip, scope="panels"):
+    """Return distinct domains (with upstream info if proxy) discovered on a given host IP."""
+    init_tables()
+    conn = get_connection()
+    try:
+        if scope in ("safeline", "npm"):
+            rows = conn.execute(
+                """
+                SELECT DISTINCT domain, source_type, upstream_ip, upstream_port
+                FROM domain_map
+                WHERE found_on_ip = ? AND source_type = ?
+                ORDER BY domain ASC
+                """,
+                (local_ip, scope),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT DISTINCT domain, source_type, upstream_ip, upstream_port
+                FROM domain_map
+                WHERE found_on_ip = ? AND source_type NOT IN ('safeline', 'npm')
+                ORDER BY domain ASC
+                """,
+                (local_ip,),
+            ).fetchall()
+    except Exception:
+        rows = []
+    conn.close()
+    return [
+        {
+            "domain": r["domain"],
+            "source_type": r["source_type"] or "",
+            "upstream_ip": r["upstream_ip"] or "",
+            "upstream_port": r["upstream_port"] or "",
+        }
+        for r in rows
+    ]
+
+
 def get_inventory_summary():
     """Returns quick counts for UI dashboard badges (includes auto-discovered Safeline, NPM & Panels)."""
     init_tables()

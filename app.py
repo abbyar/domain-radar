@@ -1106,6 +1106,17 @@ def api_inventory_panels():
     return jsonify({"status": "success", "data": inventory_store.get_discovered_panels()})
 
 
+# Domain list for a specific discovered host (Safeline / NPM / Web Panels)
+@app.route("/api/inventory/domains", methods=["GET"])
+def api_inventory_host_domains():
+    ip = (request.args.get("ip") or "").strip()
+    scope = (request.args.get("scope") or "panels").strip().lower()
+    if not ip:
+        return jsonify({"status": "error", "message": "Parameter 'ip' wajib diisi."}), 400
+    domains = inventory_store.get_domains_for_host(ip, scope=scope)
+    return jsonify({"status": "success", "data": domains})
+
+
 @app.route("/api/inventory/npm/<int:host_id>", methods=["PUT", "DELETE"])
 def api_inventory_npm_item(host_id):
     if request.method == "DELETE":

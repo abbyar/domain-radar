@@ -2343,6 +2343,132 @@
       font-weight: 600;
     }
 
+    .inv-domain-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease, border-color 0.12s ease;
+    }
+
+    .inv-domain-btn:hover:not(:disabled) {
+      filter: brightness(0.95);
+      border-color: currentColor;
+    }
+
+    .inv-domain-btn:disabled {
+      cursor: default;
+      opacity: 0.65;
+    }
+
+    .inv-domain-btn .chev {
+      display: inline-block;
+      transition: transform 0.18s ease;
+      font-size: 0.65rem;
+    }
+
+    .inv-domain-btn.expanded .chev {
+      transform: rotate(180deg);
+    }
+
+    .inv-domain-drawer-row td {
+      background: #f8fafc !important;
+      padding: 10px 14px 12px !important;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .inv-domain-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inv-domain-drawer-filter {
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: #0f172a;
+      width: 220px;
+      max-width: 100%;
+    }
+
+    .inv-domain-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 2px 0;
+    }
+
+    .inv-domain-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      color: #0f172a;
+      text-decoration: none;
+    }
+
+    .inv-domain-chip a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .inv-domain-chip a:hover {
+      text-decoration: underline;
+    }
+
+    .inv-domain-upstream {
+      font-family: ui-monospace, monospace;
+      font-size: 0.68rem;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    [data-theme="dark"] .inv-domain-drawer-row td {
+      background: #0f172a !important;
+      border-bottom-color: #334155;
+    }
+
+    [data-theme="dark"] .inv-domain-drawer-filter {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f1f5f9;
+    }
+
+    [data-theme="dark"] .inv-domain-chip {
+      background: #1e293b;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+
+    [data-theme="dark"] .inv-domain-chip a {
+      color: #60a5fa;
+    }
+
+    [data-theme="dark"] .inv-domain-upstream {
+      background: #0f172a;
+      color: #94a3b8;
+    }
+
     .inv-actions-cell {
       display: flex;
       align-items: center;
@@ -4968,7 +5094,11 @@
           const srcBadge = isAuto
             ? `<span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:0.7rem;font-weight:600;background:rgba(16,185,129,0.14);color:#10b981;">Auto (LXC)</span>`
             : `<span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:0.7rem;font-weight:600;background:rgba(59,130,246,0.14);color:#3b82f6;">Manual (API)</span>`;
-          const domBadge = `<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:600;background:rgba(99,102,241,0.14);color:#818cf8;">${h.domain_count || 0} domain</span>`;
+          const domCount = h.domain_count || 0;
+          const rowKey = `safeline-${h.id || String(h.local_ip).replace(/[^a-zA-Z0-9]/g, '_')}`;
+          const domBadge = domCount > 0
+            ? `<button type="button" class="inv-domain-btn" style="background:rgba(99,102,241,0.14);color:#6366f1;" onclick="toggleInvDomains(this, 'safeline', '${escapeHtml(h.local_ip)}', '${rowKey}', 5)" title="Klik untuk melihat rincian domain">${domCount} domain <span class="chev">▾</span></button>`
+            : `<button type="button" class="inv-domain-btn" style="background:rgba(148,163,184,0.14);color:#64748b;" disabled>0 domain</button>`;
           const actionsHtml = isAuto
             ? `<span style="font-size:0.74rem;color:#64748b;">Otomatis dari scan</span>`
             : `<div class="inv-actions-cell">
@@ -4978,7 +5108,7 @@
               </div>
               <div id="test-res-safeline-${h.id}"></div>`;
           html += `
-        <tr id="row-safeline-${h.id || escapeHtml(h.local_ip)}">
+        <tr id="row-${rowKey}">
           <td>${hostMeta}</td>
           <td>${ipCell}</td>
           <td>
@@ -5011,7 +5141,11 @@
           const srcBadge = isAuto
             ? `<span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:0.7rem;font-weight:600;background:rgba(16,185,129,0.14);color:#10b981;">Auto (LXC)</span>`
             : `<span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:0.7rem;font-weight:600;background:rgba(59,130,246,0.14);color:#3b82f6;">Manual (API)</span>`;
-          const domBadge = `<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:600;background:rgba(16,185,129,0.14);color:#10b981;">${h.domain_count || 0} domain</span>`;
+          const domCount = h.domain_count || 0;
+          const rowKey = `npm-${h.id || String(h.local_ip).replace(/[^a-zA-Z0-9]/g, '_')}`;
+          const domBadge = domCount > 0
+            ? `<button type="button" class="inv-domain-btn" style="background:rgba(16,185,129,0.14);color:#059669;" onclick="toggleInvDomains(this, 'npm', '${escapeHtml(h.local_ip)}', '${rowKey}', 5)" title="Klik untuk melihat rincian domain">${domCount} domain <span class="chev">▾</span></button>`
+            : `<button type="button" class="inv-domain-btn" style="background:rgba(148,163,184,0.14);color:#64748b;" disabled>0 domain</button>`;
           const actionsHtml = isAuto
             ? `<span style="font-size:0.74rem;color:#64748b;">Otomatis dari scan</span>`
             : `<div class="inv-actions-cell">
@@ -5021,7 +5155,7 @@
               </div>
               <div id="test-res-npm-${h.id}"></div>`;
           html += `
-        <tr id="row-npm-${h.id || escapeHtml(h.local_ip)}">
+        <tr id="row-${rowKey}">
           <td>${hostMeta}</td>
           <td>${ipCell}</td>
           <td>
@@ -5064,9 +5198,13 @@
           const urlCell = h.panel_url
             ? `<a href="${escapeHtml(h.panel_url)}" target="_blank" style="color: #60a5fa; text-decoration: none; font-size:0.8rem; word-break:break-all;">${escapeHtml(h.panel_url)}</a>`
             : `<span style="color:#64748b;font-size:0.75rem;">-</span>`;
-          const domBadge = `<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:600;background:rgba(99,102,241,0.14);color:#818cf8;">${h.domain_count || 0} domain</span>`;
+          const domCount = h.domain_count || 0;
+          const rowKey = `panel-${h.id}`;
+          const domBadge = domCount > 0
+            ? `<button type="button" class="inv-domain-btn" style="background:rgba(99,102,241,0.14);color:#6366f1;" onclick="toggleInvDomains(this, 'panels', '${escapeHtml(h.local_ip)}', '${rowKey}', 5)" title="Klik untuk melihat rincian domain">${domCount} domain <span class="chev">▾</span></button>`
+            : `<button type="button" class="inv-domain-btn" style="background:rgba(148,163,184,0.14);color:#64748b;" disabled>0 domain</button>`;
           html += `
-        <tr>
+        <tr id="row-${rowKey}">
           <td>${panelBadge}</td>
           <td>${hostMeta}</td>
           <td>${ipCell}</td>
@@ -5131,6 +5269,91 @@
 
       html += '</tbody></table></div>';
       container.innerHTML = html;
+    }
+
+    const invDomainCache = {};
+
+    function renderInvDomainChips(domains, query) {
+      const q = (query || '').trim().toLowerCase();
+      const filtered = q
+        ? domains.filter(d => d.domain.toLowerCase().includes(q) || (d.upstream_ip || '').includes(q))
+        : domains;
+      if (!filtered.length) {
+        return '<span style="font-size:0.75rem;color:#94a3b8;">Tidak ada domain yang cocok.</span>';
+      }
+      return filtered.map(d => {
+        const up = d.upstream_ip
+          ? `<span class="inv-domain-upstream">→ ${escapeHtml(d.upstream_ip)}${d.upstream_port ? ':' + escapeHtml(d.upstream_port) : ''}</span>`
+          : '';
+        return `<span class="inv-domain-chip"><a href="javascript:void(0)" onclick="inspectDomainFromInv('${escapeHtml(d.domain)}')" title="Cari domain ini di Domain Radar">${escapeHtml(d.domain)}</a>${up}</span>`;
+      }).join('');
+    }
+
+    function filterInvDomainDrawer(rowKey, cacheKey, inputEl) {
+      const grid = document.getElementById(`inv-dom-grid-${rowKey}`);
+      if (!grid) return;
+      grid.innerHTML = renderInvDomainChips(invDomainCache[cacheKey] || [], inputEl.value);
+    }
+
+    function inspectDomainFromInv(domain) {
+      closeInventoryModal();
+      const searchBox = document.getElementById('searchInput') || document.querySelector('input[type="search"], #q');
+      if (searchBox) {
+        searchBox.value = domain;
+        searchBox.dispatchEvent(new Event('input', { bubbles: true }));
+        searchBox.focus();
+      }
+    }
+
+    function toggleInvDomains(btn, scope, ip, rowKey, colSpan) {
+      const existing = document.getElementById(`drawer-${rowKey}`);
+      if (existing) {
+        existing.remove();
+        btn.classList.remove('expanded');
+        return;
+      }
+      const parentRow = document.getElementById(`row-${rowKey}`);
+      if (!parentRow) return;
+      btn.classList.add('expanded');
+
+      const drawer = document.createElement('tr');
+      drawer.id = `drawer-${rowKey}`;
+      drawer.className = 'inv-domain-drawer-row';
+      drawer.innerHTML = `<td colspan="${colSpan}"><span style="font-size:0.76rem;color:#64748b;">Memuat rincian domain untuk ${escapeHtml(ip)}...</span></td>`;
+      parentRow.insertAdjacentElement('afterend', drawer);
+
+      const cacheKey = `${scope}:${ip}`;
+      const renderDrawer = (domains) => {
+        const filterHtml = domains.length > 8
+          ? `<input type="text" class="inv-domain-drawer-filter" placeholder="Filter ${domains.length} domain..." oninput="filterInvDomainDrawer('${rowKey}', '${escapeHtml(cacheKey)}', this)">`
+          : '';
+        drawer.innerHTML = `
+          <td colspan="${colSpan}">
+            <div class="inv-domain-drawer-header">
+              <span style="font-size:0.75rem;font-weight:700;color:#64748b;">Rincian Domain pada <code>${escapeHtml(ip)}</code> (${domains.length})</span>
+              ${filterHtml}
+            </div>
+            <div class="inv-domain-grid" id="inv-dom-grid-${rowKey}">
+              ${renderInvDomainChips(domains, '')}
+            </div>
+          </td>`;
+      };
+
+      if (invDomainCache[cacheKey]) {
+        renderDrawer(invDomainCache[cacheKey]);
+        return;
+      }
+
+      fetch(`/api/inventory/domains?ip=${encodeURIComponent(ip)}&scope=${encodeURIComponent(scope)}`)
+        .then(r => r.json())
+        .then(res => {
+          const domains = (res && res.status === 'success' && Array.isArray(res.data)) ? res.data : [];
+          invDomainCache[cacheKey] = domains;
+          renderDrawer(domains);
+        })
+        .catch(() => {
+          drawer.innerHTML = `<td colspan="${colSpan}"><span style="font-size:0.76rem;color:#dc2626;">Gagal memuat rincian domain.</span></td>`;
+        });
     }
 
     function renderSshSettings() {
