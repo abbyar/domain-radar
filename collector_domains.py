@@ -93,7 +93,7 @@ if [ -d /www/server/panel ]; then
   printf 'PANEL|aapanel|%s|%s|%s|%s\n' "$p_scheme" "$p_port" "$p_path" "$p_dom"
 fi
 
-if command -v 1pctl >/dev/null 2>&1 || [ -f /opt/1panel/db/1Panel.db ]; then
+if command -v 1pctl >/dev/null 2>&1 || [ -f /opt/1panel/db/1Panel.db ] || [ -d /opt/1panel ]; then
   p_port="" ; p_path="" ; p_scheme="http" ; p_dom=""
   if command -v 1pctl >/dev/null 2>&1; then
     info=$(1pctl user-info 2>/dev/null)
@@ -112,7 +112,7 @@ if command -v 1pctl >/dev/null 2>&1 || [ -f /opt/1panel/db/1Panel.db ]; then
     fi
     p_dom=$(sqlite3 /opt/1panel/db/1Panel.db "SELECT value FROM settings WHERE key='BindDomain';" 2>/dev/null | tr -d ' \t\r\n')
   fi
-  [ -n "$p_port" ] && printf 'PANEL|1panel|%s|%s|%s|%s\n' "$p_scheme" "$p_port" "$p_path" "$p_dom"
+  printf 'PANEL|1panel|%s|%s|%s|%s\n' "$p_scheme" "$p_port" "$p_path" "$p_dom"
 fi
 
 if [ -d /usr/local/hestia ]; then
@@ -218,7 +218,41 @@ if [ -d /www/server/panel/vhost/apache ]; then
     done
 fi
 
-# 4. Standard Nginx / Apache
+# 4. 1Panel (OpenResty conf.d & www/sites)
+if [ -d /opt/1panel/www/conf.d ] || [ -d /opt/1panel/apps/openresty/openresty/conf/conf.d ] || [ -d /opt/1panel/www/sites ]; then
+  for dpath in /opt/1panel/www/conf.d /opt/1panel/apps/openresty/openresty/conf/conf.d; do
+    if [ -d "$dpath" ]; then
+      grep -rhoP --exclude='0.*' --exclude='*bak*' --exclude='*.old' --exclude='*.disabled' '(?<=server_name\s)[^;]+' "$dpath" 2>/dev/null \
+        | tr ' \t' '\n' | sort -u | while read -r d; do
+          [ -n "$d" ] && printf 'ONEPANEL|%s||\n' "$d"
+        done
+    fi
+  done
+  if [ -d /opt/1panel/www/sites ]; then
+    for sdir in /opt/1panel/www/sites/*; do
+      [ -d "$sdir" ] || continue
+      sname=$(basename "$sdir")
+      case "$sname" in
+        *.old|*.bak|*.disabled|*~|default|localhost) continue ;;
+      esac
+      printf 'ONEPANEL|%s||\n' "$sname"
+    done
+  fi
+fi
+
+# 5. CyberPanel (OpenLiteSpeed vhosts)
+if [ -d /usr/local/lsws/conf/vhosts ]; then
+  for vdir in /usr/local/lsws/conf/vhosts/*; do
+    [ -d "$vdir" ] || continue
+    vname=$(basename "$vdir")
+    case "$vname" in
+      Example|example|*-suspended|*.old|*.bak|localhost) continue ;;
+    esac
+    printf 'CYBERPANEL|%s||\n' "$vname"
+  done
+fi
+
+# 6. Standard Nginx / Apache
 if [ -d /etc/nginx/sites-enabled ] || [ -d /etc/nginx/conf.d ]; then
   grep -rhoP --exclude='*bak*' --exclude='*.old' --exclude='*.disabled' --exclude='*~' --exclude='*.save' \
     '(?<=server_name\s)[^;]+' /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null \
@@ -340,6 +374,8 @@ def parse_lxc_output(output):
         "SAFELINE": "safeline",
         "NPM": "npm",
         "AAPANEL": "aapanel",
+        "ONEPANEL": "1panel",
+        "CYBERPANEL": "cyberpanel",
         "WEB": "nginx_or_aapanel",
     }
     records = set()
@@ -500,9 +536,9 @@ def collect(config, db_path, skip_qemu_ssh=False):
                 records, panels = scan_lxc_with_client(client, vmid)
                 scanned_ips.add(found_ip)
 
-                # Refresh auto-detected web/aapanel domains & panels for this LXC only after successful SSH
+                # Refresh auto-detected web/panel domains & panels for this LXC only after successful SSH
                 cur.execute(
-                    "DELETE FROM domain_map WHERE source_type IN ('nginx_or_aapanel', 'aapanel') AND found_on_ip = ?",
+                    "DELETE FROM domain_map WHERE source_type IN ('nginx_or_aapanel', 'aapanel', '1panel', 'cyberpanel') AND found_on_ip = ?",
                     (found_ip,),
                 )
                 cur.execute(

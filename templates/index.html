@@ -3478,6 +3478,10 @@
           <span>NPM</span>
           <span id="inv-count-npm" class="inv-tab-count">0</span>
         </button>
+        <button type="button" class="inv-tab-btn" id="tab-panels" onclick="switchInvTab('panels')">
+          <span>Web Panels</span>
+          <span id="inv-count-panels" class="inv-tab-count">0</span>
+        </button>
         <button type="button" class="inv-tab-btn" id="tab-cloudflare" onclick="switchInvTab('cloudflare')">
           <span>Cloudflare API</span>
           <span id="inv-count-cloudflare" class="inv-tab-count">0</span>
@@ -4736,7 +4740,7 @@
         .then(res => {
           if (res && res.status === 'success' && res.data) {
             const d = res.data;
-            const total = (d.proxmox_count || 0) + (d.vmware_count || 0) + (d.safeline_count || 0) + (d.npm_count || 0) + (d.cloudflare_count || 0);
+            const total = (d.proxmox_count || 0) + (d.vmware_count || 0) + (d.safeline_count || 0) + (d.npm_count || 0) + (d.panels_count || 0) + (d.cloudflare_count || 0);
             const totalBadge = document.getElementById('inv-total-badge');
             if (totalBadge) totalBadge.textContent = total;
 
@@ -4751,6 +4755,9 @@
 
             const npmCount = document.getElementById('inv-count-npm');
             if (npmCount) npmCount.textContent = d.npm_count || 0;
+
+            const panelsCount = document.getElementById('inv-count-panels');
+            if (panelsCount) panelsCount.textContent = d.panels_count || 0;
 
             const cfCount = document.getElementById('inv-count-cloudflare');
             if (cfCount) cfCount.textContent = d.cloudflare_count || 0;
@@ -4778,6 +4785,13 @@
         if (addBtn) addBtn.style.display = 'none';
         if (searchInput) searchInput.style.display = 'none';
         renderSshSettings();
+      } else if (tabName === 'panels') {
+        if (addBtn) addBtn.style.display = 'none';
+        if (searchInput) {
+          searchInput.style.display = 'block';
+          searchInput.placeholder = 'Cari panel (aaPanel, 1Panel, CyberPanel, HestiaCP, Webmin), host, atau IP...';
+        }
+        loadInvTabContent(tabName);
       } else {
         if (addBtn) {
           addBtn.style.display = 'inline-flex';
@@ -4792,7 +4806,10 @@
           const labelSpan = document.getElementById('inv-add-btn-label');
           if (labelSpan) labelSpan.textContent = labels[tabName] || 'Tambah';
         }
-        if (searchInput) searchInput.style.display = 'block';
+        if (searchInput) {
+          searchInput.style.display = 'block';
+          searchInput.placeholder = 'Cari host atau IP...';
+        }
         loadInvTabContent(tabName);
       }
     }
@@ -4933,59 +4950,128 @@
         html += `
       <thead>
         <tr>
-          <th>IP Lokal VM</th>
-          <th>API Base URL</th>
-          <th>API Token</th>
+          <th>Host / LXC</th>
+          <th>IP Lokal / Publik</th>
+          <th>URL / Sumber</th>
+          <th>Domain</th>
           <th style="text-align: right;">Aksi</th>
         </tr>
       </thead>
       <tbody>`;
         filtered.forEach(h => {
-          const tokShort = h.api_token ? (h.api_token.substring(0, 8) + '••••••••') : 'None';
+          const isAuto = h.source === 'auto';
+          const hostMeta = h.proxmox_host
+            ? `<b>${escapeHtml(h.vm_name || 'safeline')}</b><div style="font-size:0.72rem;color:#64748b;">${escapeHtml(h.proxmox_host)} · ${escapeHtml((h.vm_type || 'lxc').toUpperCase())} ${h.vmid || ''}</div>`
+            : `<b>${escapeHtml(h.local_ip)}</b>`;
+          const ipCell = `<span class="inv-code-badge">${escapeHtml(h.local_ip)}</span>`
+            + (h.public_ip ? `<div style="margin-top:3px;font-size:0.72rem;color:#64748b;">Publik: ${escapeHtml(h.public_ip)}</div>` : '');
+          const srcBadge = isAuto
+            ? `<span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:0.7rem;font-weight:600;background:rgba(16,185,129,0.14);color:#10b981;">Auto (LXC)</span>`
+            : `<span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:0.7rem;font-weight:600;background:rgba(59,130,246,0.14);color:#3b82f6;">Manual (API)</span>`;
+          const domBadge = `<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:600;background:rgba(99,102,241,0.14);color:#818cf8;">${h.domain_count || 0} domain</span>`;
+          const actionsHtml = isAuto
+            ? `<span style="font-size:0.74rem;color:#64748b;">Otomatis dari scan</span>`
+            : `<div class="inv-actions-cell">
+                <button type="button" class="inv-action-btn btn-test" onclick="testHostItem('safeline', ${h.id})" title="Test Open API Token"><span>Test</span></button>
+                <button type="button" class="inv-action-btn" onclick="openEditHostModal('safeline', ${h.id})" title="Edit Instance">Edit</button>
+                <button type="button" class="inv-action-btn btn-del" onclick="deleteHostItem('safeline', ${h.id}, '${escapeHtml(h.local_ip)}')" title="Hapus">Hapus</button>
+              </div>
+              <div id="test-res-safeline-${h.id}"></div>`;
           html += `
-        <tr id="row-safeline-${h.id}">
-          <td><span class="inv-code-badge">${escapeHtml(h.local_ip)}</span></td>
-          <td><a href="${escapeHtml(h.api_base)}" target="_blank" style="color: #2563eb; text-decoration: none;">${escapeHtml(h.api_base)}</a></td>
-          <td><code>${escapeHtml(tokShort)}</code></td>
+        <tr id="row-safeline-${h.id || escapeHtml(h.local_ip)}">
+          <td>${hostMeta}</td>
+          <td>${ipCell}</td>
           <td>
-            <div class="inv-actions-cell">
-              <button type="button" class="inv-action-btn btn-test" onclick="testHostItem('safeline', ${h.id})" title="Test Open API Token">
-                <span>Test</span>
-              </button>
-              <button type="button" class="inv-action-btn" onclick="openEditHostModal('safeline', ${h.id})" title="Edit Instance">Edit</button>
-              <button type="button" class="inv-action-btn btn-del" onclick="deleteHostItem('safeline', ${h.id}, '${escapeHtml(h.local_ip)}')" title="Hapus">Hapus</button>
-            </div>
-            <div id="test-res-safeline-${h.id}"></div>
+            <a href="${escapeHtml(h.api_base)}" target="_blank" style="color: #3b82f6; text-decoration: none; font-size:0.8rem;">${escapeHtml(h.api_base)}</a>
+            <div style="margin-top:3px;">${srcBadge}</div>
           </td>
+          <td>${domBadge}</td>
+          <td style="text-align: right;">${actionsHtml}</td>
         </tr>`;
         });
       } else if (currentInvTab === 'npm') {
         html += `
       <thead>
         <tr>
-          <th>IP Lokal VM</th>
-          <th>API Base URL</th>
-          <th>Email / Username</th>
+          <th>Host / LXC</th>
+          <th>IP Lokal / Publik</th>
+          <th>URL / Sumber</th>
+          <th>Domain</th>
           <th style="text-align: right;">Aksi</th>
         </tr>
       </thead>
       <tbody>`;
         filtered.forEach(h => {
+          const isAuto = h.source === 'auto';
+          const hostMeta = h.proxmox_host
+            ? `<b>${escapeHtml(h.vm_name || 'proxy-manager')}</b><div style="font-size:0.72rem;color:#64748b;">${escapeHtml(h.proxmox_host)} · ${escapeHtml((h.vm_type || 'lxc').toUpperCase())} ${h.vmid || ''}</div>`
+            : `<b>${escapeHtml(h.username || h.local_ip)}</b>`;
+          const ipCell = `<span class="inv-code-badge">${escapeHtml(h.local_ip)}</span>`
+            + (h.public_ip ? `<div style="margin-top:3px;font-size:0.72rem;color:#64748b;">Publik: ${escapeHtml(h.public_ip)}</div>` : '');
+          const srcBadge = isAuto
+            ? `<span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:0.7rem;font-weight:600;background:rgba(16,185,129,0.14);color:#10b981;">Auto (LXC)</span>`
+            : `<span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:0.7rem;font-weight:600;background:rgba(59,130,246,0.14);color:#3b82f6;">Manual (API)</span>`;
+          const domBadge = `<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:600;background:rgba(16,185,129,0.14);color:#10b981;">${h.domain_count || 0} domain</span>`;
+          const actionsHtml = isAuto
+            ? `<span style="font-size:0.74rem;color:#64748b;">Otomatis dari scan</span>`
+            : `<div class="inv-actions-cell">
+                <button type="button" class="inv-action-btn btn-test" onclick="testHostItem('npm', ${h.id})" title="Test Login NPM API"><span>Test</span></button>
+                <button type="button" class="inv-action-btn" onclick="openEditHostModal('npm', ${h.id})" title="Edit Instance">Edit</button>
+                <button type="button" class="inv-action-btn btn-del" onclick="deleteHostItem('npm', ${h.id}, '${escapeHtml(h.local_ip)}')" title="Hapus">Hapus</button>
+              </div>
+              <div id="test-res-npm-${h.id}"></div>`;
           html += `
-        <tr id="row-npm-${h.id}">
-          <td><span class="inv-code-badge">${escapeHtml(h.local_ip)}</span></td>
-          <td><a href="${escapeHtml(h.api_base)}" target="_blank" style="color: #059669; text-decoration: none;">${escapeHtml(h.api_base)}</a></td>
-          <td>${escapeHtml(h.username)}</td>
+        <tr id="row-npm-${h.id || escapeHtml(h.local_ip)}">
+          <td>${hostMeta}</td>
+          <td>${ipCell}</td>
           <td>
-            <div class="inv-actions-cell">
-              <button type="button" class="inv-action-btn btn-test" onclick="testHostItem('npm', ${h.id})" title="Test Login NPM API">
-                <span>Test</span>
-              </button>
-              <button type="button" class="inv-action-btn" onclick="openEditHostModal('npm', ${h.id})" title="Edit Instance">Edit</button>
-              <button type="button" class="inv-action-btn btn-del" onclick="deleteHostItem('npm', ${h.id}, '${escapeHtml(h.local_ip)}')" title="Hapus">Hapus</button>
-            </div>
-            <div id="test-res-npm-${h.id}"></div>
+            <a href="${escapeHtml(h.api_base)}" target="_blank" style="color: #10b981; text-decoration: none; font-size:0.8rem;">${escapeHtml(h.api_base)}</a>
+            <div style="margin-top:3px;">${srcBadge}</div>
           </td>
+          <td>${domBadge}</td>
+          <td style="text-align: right;">${actionsHtml}</td>
+        </tr>`;
+        });
+      } else if (currentInvTab === 'panels') {
+        html += `
+      <thead>
+        <tr>
+          <th>Panel</th>
+          <th>Host / LXC</th>
+          <th>IP Lokal / Publik</th>
+          <th>URL Panel</th>
+          <th style="text-align: right;">Domain</th>
+        </tr>
+      </thead>
+      <tbody>`;
+        const panelColors = {
+          aapanel: { bg: 'rgba(16,185,129,0.15)', fg: '#10b981' },
+          '1panel': { bg: 'rgba(59,130,246,0.15)', fg: '#3b82f6' },
+          cyberpanel: { bg: 'rgba(168,85,247,0.15)', fg: '#a855f7' },
+          hestiacp: { bg: 'rgba(236,72,153,0.15)', fg: '#ec4899' },
+          webmin: { bg: 'rgba(245,158,11,0.15)', fg: '#f59e0b' },
+          cloudpanel: { bg: 'rgba(14,165,233,0.15)', fg: '#0ea5e9' },
+          cpanel: { bg: 'rgba(249,115,22,0.15)', fg: '#f97316' },
+        };
+        filtered.forEach(h => {
+          const pc = panelColors[h.panel_type] || { bg: 'rgba(148,163,184,0.15)', fg: '#94a3b8' };
+          const panelBadge = `<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:0.74rem;font-weight:700;background:${pc.bg};color:${pc.fg};">${escapeHtml(h.panel_name)}</span>`;
+          const hostMeta = h.proxmox_host
+            ? `<b>${escapeHtml(h.vm_name || ('LXC ' + h.vmid))}</b><div style="font-size:0.72rem;color:#64748b;">${escapeHtml(h.proxmox_host)} · ${escapeHtml((h.vm_type || 'lxc').toUpperCase())} ${h.vmid || ''}</div>`
+            : `<b>${escapeHtml(h.vm_name || h.local_ip)}</b>`;
+          const ipCell = `<span class="inv-code-badge">${escapeHtml(h.local_ip)}</span>`
+            + (h.public_ip ? `<div style="margin-top:3px;font-size:0.72rem;color:#64748b;">Publik: ${escapeHtml(h.public_ip)}</div>` : '');
+          const urlCell = h.panel_url
+            ? `<a href="${escapeHtml(h.panel_url)}" target="_blank" style="color: #60a5fa; text-decoration: none; font-size:0.8rem; word-break:break-all;">${escapeHtml(h.panel_url)}</a>`
+            : `<span style="color:#64748b;font-size:0.75rem;">-</span>`;
+          const domBadge = `<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:600;background:rgba(99,102,241,0.14);color:#818cf8;">${h.domain_count || 0} domain</span>`;
+          html += `
+        <tr>
+          <td>${panelBadge}</td>
+          <td>${hostMeta}</td>
+          <td>${ipCell}</td>
+          <td>${urlCell}</td>
+          <td style="text-align: right;">${domBadge}</td>
         </tr>`;
         });
       } else if (currentInvTab === 'cloudflare') {

@@ -509,15 +509,167 @@ def get_cloudflare_accounts():
     ]
 
 
-def get_inventory_summary():
-    """Returns quick counts for UI dashboard badges."""
+def get_discovered_proxy_hosts(source_type):
+    """Return auto-discovered Safeline or NPM instances from domain_map joined with proxmox_vms."""
     init_tables()
     conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT
+                dm.found_on_ip AS local_ip,
+                COUNT(DISTINCT dm.domain) AS domain_count,
+                MAX(vm.proxmox_host) AS proxmox_host,
+                MAX(vm.vmid) AS vmid,
+                MAX(vm.name) AS vm_name,
+                MAX(vm.vm_type) AS vm_type,
+                MAX(vm.public_ip) AS public_ip,
+                MAX(vm.status) AS vm_status
+            FROM domain_map dm
+            LEFT JOIN proxmox_vms vm
+                ON (vm.local_ip = dm.found_on_ip OR vm.public_ip = dm.found_on_ip)
+            WHERE dm.source_type = ?
+            GROUP BY dm.found_on_ip
+            ORDER BY dm.found_on_ip ASC
+            """,
+            (source_type,),
+        ).fetchall()
+    except Exception:
+        rows = []
+    conn.close()
+
+    default_port = 9443 if source_type == "safeline" else 81
+    default_scheme = "https" if source_type == "safeline" else "http"
+    result = []
+    for r in rows:
+        ip = r["local_ip"]
+        result.append({
+            "id": None,
+            "source": "auto",
+            "local_ip": ip,
+            "public_ip": r["public_ip"] or "",
+            "api_base": f"{default_scheme}://{ip}:{default_port}",
+            "api_token": "",
+            "username": "",
+            "verify_ssl": False,
+            "domain_count": int(r["domain_count"] or 0),
+            "proxmox_host": r["proxmox_host"] or "",
+            "vmid": r["vmid"] or 0,
+            "vm_name": r["vm_name"] or "",
+            "vm_type": r["vm_type"] or "lxc",
+            "vm_status": r["vm_status"] or "",
+        })
+    return result
+
+
+def get_discovered_panels():
+    """Return all auto-detected hosting control panels from vm_panels joined with proxmox_vms & domain_map."""
+    init_tables()
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT
+                vp.id,
+                vp.proxmox_host,
+                vp.vmid,
+                vp.found_on_ip AS local_ip,
+                vp.panel_type,
+                vp.panel_name,
+                vp.scheme,
+                vp.port,
+                vp.path,
+                vp.custom_url,
+                vp.detected_by,
+                vp.updated_at,
+                MAX(vm.name) AS vm_name,
+                MAX(vm.vm_type) AS vm_type,
+                MAX(vm.public_ip) AS public_ip,
+                MAX(vm.status) AS vm_status,
+                (
+                    SELECT COUNT(DISTINCT dm.domain)
+                    FROM domain_map dm
+                    WHERE dm.found_on_ip = vp.found_on_ip
+                      AND dm.source_type NOT IN ('safeline', 'npm')
+                ) AS domain_count
+            FROM vm_panels vp
+            LEFT JOIN proxmox_vms vm
+                ON (vm.proxmox_host = vp.proxmox_host AND vm.vmid = vp.vmid)
+                OR (vp.vmid = 0 AND (vm.local_ip = vp.found_on_ip OR vm.public_ip = vp.found_on_ip))
+            GROUP BY vp.id
+            ORDER BY vp.panel_name ASC, vp.proxmox_host ASC, vp.vmid ASC
+            """
+        ).fetchall()
+    except Exception:
+        rows = []
+    conn.close()
+
+    result = []
+    for r in rows:
+        scheme = r["scheme"] or "https"
+        port = str(r["port"] or "").strip()
+        path = r["path"] or ""
+        ip = r["local_ip"] or ""
+        port_part = f":{port}" if port else ""
+        panel_url = r["custom_url"] or (f"{scheme}://{ip}{port_part}{path}" if ip else "")
+        result.append({
+            "id": r["id"],
+            "source": r["detected_by"] or "auto",
+            "panel_type": r["panel_type"],
+            "panel_name": r["panel_name"],
+            "proxmox_host": r["proxmox_host"] or "",
+            "vmid": r["vmid"] or 0,
+            "vm_name": r["vm_name"] or "",
+            "vm_type": r["vm_type"] or "lxc",
+            "local_ip": ip,
+            "public_ip": r["public_ip"] or "",
+            "scheme": scheme,
+            "port": port,
+            "path": path,
+            "panel_url": panel_url,
+            "domain_count": int(r["domain_count"] or 0),
+            "updated_at": r["updated_at"] or "",
+        })
+    return result
+
+
+def get_inventory_summary():
+    """Returns quick counts for UI dashboard badges (includes auto-discovered Safeline, NPM & Panels)."""
+    init_tables()
+    conn = get_connection()
+
+    manual_sl_ips = {
+        r[0] for r in conn.execute("SELECT local_ip FROM inv_safeline_hosts").fetchall()
+    }
+    manual_npm_ips = {
+        r[0] for r in conn.execute("SELECT local_ip FROM inv_npm_hosts").fetchall()
+    }
+    try:
+        auto_sl_ips = {
+            r[0] for r in conn.execute(
+                "SELECT DISTINCT found_on_ip FROM domain_map WHERE source_type = 'safeline'"
+            ).fetchall()
+        }
+        auto_npm_ips = {
+            r[0] for r in conn.execute(
+                "SELECT DISTINCT found_on_ip FROM domain_map WHERE source_type = 'npm'"
+            ).fetchall()
+        }
+    except Exception:
+        auto_sl_ips = set()
+        auto_npm_ips = set()
+
+    try:
+        panels_count = conn.execute("SELECT COUNT(*) FROM vm_panels").fetchone()[0]
+    except Exception:
+        panels_count = 0
+
     summary = {
         "proxmox_count": conn.execute("SELECT COUNT(*) FROM inv_proxmox_hosts").fetchone()[0],
         "vmware_count": conn.execute("SELECT COUNT(*) FROM inv_vmware_hosts").fetchone()[0],
-        "safeline_count": conn.execute("SELECT COUNT(*) FROM inv_safeline_hosts").fetchone()[0],
-        "npm_count": conn.execute("SELECT COUNT(*) FROM inv_npm_hosts").fetchone()[0],
+        "safeline_count": len(manual_sl_ips | auto_sl_ips),
+        "npm_count": len(manual_npm_ips | auto_npm_ips),
+        "panels_count": panels_count,
         "overrides_count": conn.execute("SELECT COUNT(*) FROM inv_manual_overrides").fetchone()[0],
         "cloudflare_count": conn.execute("SELECT COUNT(*) FROM inv_cloudflare_accounts").fetchone()[0],
     }

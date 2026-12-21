@@ -1016,11 +1016,29 @@ def api_inventory_vmware_test():
     return jsonify(res)
 
 
-# Safeline
+# Safeline (Manual API + Auto-Discovered from LXC scan)
 @app.route("/api/inventory/safeline", methods=["GET", "POST"])
 def api_inventory_safeline():
     if request.method == "GET":
-        return jsonify({"status": "success", "data": inventory_store.get_safeline_hosts()})
+        manual = inventory_store.get_safeline_hosts()
+        auto = inventory_store.get_discovered_proxy_hosts("safeline")
+        auto_by_ip = {a["local_ip"]: a for a in auto}
+        manual_ips = set()
+        merged = []
+        for h in manual:
+            h["source"] = "manual"
+            a = auto_by_ip.get(h["local_ip"])
+            h["domain_count"] = a["domain_count"] if a else 0
+            h["vm_name"] = a["vm_name"] if a else ""
+            h["proxmox_host"] = a["proxmox_host"] if a else ""
+            h["vmid"] = a["vmid"] if a else 0
+            h["public_ip"] = a["public_ip"] if a else ""
+            manual_ips.add(h["local_ip"])
+            merged.append(h)
+        for a in auto:
+            if a["local_ip"] not in manual_ips:
+                merged.append(a)
+        return jsonify({"status": "success", "data": merged})
     data = request.get_json(silent=True) or request.form.to_dict()
     try:
         inventory_store.save_safeline_host(data)
@@ -1049,21 +1067,43 @@ def api_inventory_safeline_test():
     return jsonify(res)
 
 
-# NPM
+# NPM (Manual API + Auto-Discovered from LXC scan)
 @app.route("/api/inventory/npm", methods=["GET", "POST"])
 def api_inventory_npm():
     if request.method == "GET":
-        hosts = inventory_store.get_npm_hosts()
-        for h in hosts:
+        manual = inventory_store.get_npm_hosts()
+        auto = inventory_store.get_discovered_proxy_hosts("npm")
+        auto_by_ip = {a["local_ip"]: a for a in auto}
+        manual_ips = set()
+        merged = []
+        for h in manual:
             h["password_masked"] = "••••••••" if h.get("password") else ""
             h.pop("password", None)
-        return jsonify({"status": "success", "data": hosts})
+            h["source"] = "manual"
+            a = auto_by_ip.get(h["local_ip"])
+            h["domain_count"] = a["domain_count"] if a else 0
+            h["vm_name"] = a["vm_name"] if a else ""
+            h["proxmox_host"] = a["proxmox_host"] if a else ""
+            h["vmid"] = a["vmid"] if a else 0
+            h["public_ip"] = a["public_ip"] if a else ""
+            manual_ips.add(h["local_ip"])
+            merged.append(h)
+        for a in auto:
+            if a["local_ip"] not in manual_ips:
+                merged.append(a)
+        return jsonify({"status": "success", "data": merged})
     data = request.get_json(silent=True) or request.form.to_dict()
     try:
         inventory_store.save_npm_host(data)
         return jsonify({"status": "success", "message": f"NPM pada {data.get('local_ip')} berhasil disimpan."})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 400
+
+
+# Hosting Control Panels (Auto-Discovered from LXC/VM scan: aaPanel, 1Panel, CyberPanel, HestiaCP, Webmin, etc.)
+@app.route("/api/inventory/panels", methods=["GET"])
+def api_inventory_panels():
+    return jsonify({"status": "success", "data": inventory_store.get_discovered_panels()})
 
 
 @app.route("/api/inventory/npm/<int:host_id>", methods=["PUT", "DELETE"])
