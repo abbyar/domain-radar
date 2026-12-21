@@ -93,26 +93,48 @@ if [ -d /www/server/panel ]; then
   printf 'PANEL|aapanel|%s|%s|%s|%s\n' "$p_scheme" "$p_port" "$p_path" "$p_dom"
 fi
 
-if command -v 1pctl >/dev/null 2>&1 || [ -f /opt/1panel/db/1Panel.db ] || [ -d /opt/1panel ]; then
+if command -v 1pctl >/dev/null 2>&1 || [ -f /opt/1panel/db/core.db ] || [ -f /opt/1panel/db/1Panel.db ] || [ -d /opt/1panel ]; then
   p_port="" ; p_path="" ; p_scheme="http" ; p_dom=""
   if command -v 1pctl >/dev/null 2>&1; then
     info=$(1pctl user-info 2>/dev/null)
-    p_port=$(printf '%s\n' "$info" | grep -iE 'port|端口' | grep -oE '[0-9]{2,5}' | head -n1)
-    p_path=$(printf '%s\n' "$info" | grep -iE 'entrance|安全入口' | sed -E 's/^[^:：]+[:：][[:space:]]*//' | tr -d ' \t\r\n')
-    if printf '%s\n' "$info" | grep -iqE 'https://|ssl.*enable|protocol.*https'; then
-      p_scheme="https"
+    p_url=$(printf '%s\n' "$info" | grep -oE 'https?://[^[:space:]]+' | head -n1)
+    if [ -n "$p_url" ]; then
+      p_scheme=$(printf '%s' "$p_url" | sed -E 's#^(https?)://.*#\1#')
+      rest="${p_url#*://}"
+      hostport="${rest%%/*}"
+      if [ "$hostport" != "$rest" ]; then
+        p_path="/${rest#*/}"
+      fi
+      case "$hostport" in
+        *:*) p_port="${hostport##*:}" ; host_only="${hostport%:*}" ;;
+        *)   p_port="" ; host_only="$hostport" ;;
+      esac
+      if ! printf '%s' "$host_only" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'; then
+        p_dom="$host_only"
+      fi
+    fi
+    if [ -z "$p_port" ] && [ -z "$p_url" ]; then
+      p_port=$(printf '%s\n' "$info" | grep -iE 'port|端口' | grep -oE '[0-9]{2,5}' | head -n1)
+      p_path=$(printf '%s\n' "$info" | grep -iE 'entrance|安全入口' | sed -E 's/^[^:：]+[:：][[:space:]]*//' | tr -d ' \t\r\n')
+      if printf '%s\n' "$info" | grep -iqE 'https://|ssl.*enable|protocol.*https'; then
+        p_scheme="https"
+      fi
     fi
   fi
-  if [ -z "$p_port" ] && [ -f /opt/1panel/db/1Panel.db ] && command -v sqlite3 >/dev/null 2>&1; then
-    p_port=$(sqlite3 /opt/1panel/db/1Panel.db "SELECT value FROM settings WHERE key='ServerPort';" 2>/dev/null | tr -d ' \t\r\n')
-    p_path=$(sqlite3 /opt/1panel/db/1Panel.db "SELECT value FROM settings WHERE key='SecurityEntrance';" 2>/dev/null | tr -d ' \t\r\n')
-    p_ssl=$(sqlite3 /opt/1panel/db/1Panel.db "SELECT value FROM settings WHERE key='SSL';" 2>/dev/null | tr -d ' \t\r\n' | tr 'A-Z' 'a-z')
-    if [ "$p_ssl" = "enable" ] || [ "$p_ssl" = "true" ] || [ "$p_ssl" = "1" ]; then
-      p_scheme="https"
+  for dbfile in /opt/1panel/db/core.db /opt/1panel/db/1Panel.db; do
+    if [ -z "$p_port" ] && [ -f "$dbfile" ] && command -v sqlite3 >/dev/null 2>&1; then
+      p_port=$(sqlite3 "$dbfile" "SELECT value FROM settings WHERE key='ServerPort';" 2>/dev/null | tr -d ' \t\r\n')
+      p_path=$(sqlite3 "$dbfile" "SELECT value FROM settings WHERE key='SecurityEntrance';" 2>/dev/null | tr -d ' \t\r\n')
+      p_ssl=$(sqlite3 "$dbfile" "SELECT value FROM settings WHERE key='SSL';" 2>/dev/null | tr -d ' \t\r\n' | tr 'A-Z' 'a-z')
+      if [ "$p_ssl" = "enable" ] || [ "$p_ssl" = "true" ] || [ "$p_ssl" = "1" ]; then
+        p_scheme="https"
+      fi
+      p_dom=$(sqlite3 "$dbfile" "SELECT value FROM settings WHERE key='BindDomain';" 2>/dev/null | tr -d ' \t\r\n')
     fi
-    p_dom=$(sqlite3 /opt/1panel/db/1Panel.db "SELECT value FROM settings WHERE key='BindDomain';" 2>/dev/null | tr -d ' \t\r\n')
+  done
+  if [ -n "$p_port" ] || [ -n "$p_path" ] || [ -n "$p_dom" ]; then
+    printf 'PANEL|1panel|%s|%s|%s|%s\n' "$p_scheme" "$p_port" "$p_path" "$p_dom"
   fi
-  printf 'PANEL|1panel|%s|%s|%s|%s\n' "$p_scheme" "$p_port" "$p_path" "$p_dom"
 fi
 
 if [ -d /usr/local/hestia ]; then
