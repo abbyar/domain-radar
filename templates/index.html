@@ -249,45 +249,6 @@
       flex-wrap: wrap;
     }
 
-    .tech-stack-badges {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .tech-chip {
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 6px;
-      border: 1px solid transparent;
-    }
-
-    .chip-safeline {
-      background: #eff6ff;
-      color: #1d4ed8;
-      border-color: #dbeafe;
-    }
-
-    .chip-npm {
-      background: #ecfdf5;
-      color: #047857;
-      border-color: #a7f3d0;
-    }
-
-    .chip-proxmox {
-      background: #fff7ed;
-      color: #c2410c;
-      border-color: #fed7aa;
-    }
-
-    .chip-vmware {
-      background: #f1f5f9;
-      color: #475569;
-      border-color: #e2e8f0;
-    }
-
     /* Rescan UI Controls */
     .rescan-container {
       display: flex;
@@ -451,15 +412,55 @@
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
     }
 
+    .filter-toolbar {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin: 10px 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
     #meta-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin: 8px 2px 4px;
+      margin: 0;
       font-size: 0.82rem;
       color: #64748b;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
+    }
+
+    #count {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      line-height: 1.4;
+    }
+
+    #count b {
+      color: #1e293b;
+      font-weight: 600;
+    }
+
+    .count-sep {
+      color: #cbd5e1;
+      user-select: none;
+    }
+
+    .count-filter-tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #2563eb;
+      background: #eff6ff;
+      border: 1px solid #dbeafe;
+      padding: 1px 7px;
+      border-radius: 9999px;
     }
 
     .count-sub {
@@ -924,6 +925,47 @@
       color: #991b1b;
     }
 
+    .panel-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #6d28d9;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      padding: 3px 8px;
+      border-radius: 5px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all .15s ease-in-out;
+    }
+
+    .panel-btn:hover {
+      background: #ede9fe;
+      border-color: #c4b5fd;
+      color: #5b21b6;
+    }
+
+    .panel-btn.pub {
+      color: #b91c1c;
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .panel-btn.pub:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .panel-est-tag {
+      font-size: 0.65rem;
+      font-weight: 500;
+      opacity: 0.78;
+      margin-left: 2px;
+    }
+
     .empty {
       color: #64748b;
       margin-top: 24px;
@@ -1381,30 +1423,6 @@
       border-color: rgba(59, 130, 246, 0.3);
     }
 
-    [data-theme="dark"] .chip-safeline {
-      background: rgba(37, 99, 235, 0.15);
-      color: #93c5fd;
-      border-color: rgba(59, 130, 246, 0.3);
-    }
-
-    [data-theme="dark"] .chip-npm {
-      background: rgba(16, 185, 129, 0.15);
-      color: #6ee7b7;
-      border-color: rgba(16, 185, 129, 0.3);
-    }
-
-    [data-theme="dark"] .chip-proxmox {
-      background: rgba(234, 88, 12, 0.15);
-      color: #fdba74;
-      border-color: rgba(249, 115, 22, 0.3);
-    }
-
-    [data-theme="dark"] .chip-vmware {
-      background: rgba(100, 116, 139, 0.2);
-      color: #cbd5e1;
-      border-color: rgba(148, 163, 184, 0.25);
-    }
-
     [data-theme="dark"] .rescan-container {
       background: #1e293b;
       border-color: #334155;
@@ -1620,6 +1638,22 @@
     [data-theme="dark"] input:focus {
       border-color: #3b82f6;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+
+    [data-theme="dark"] .filter-toolbar {
+      background: #111827;
+      border-color: #1f2937;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    [data-theme="dark"] .count-sep {
+      color: #334155;
+    }
+
+    [data-theme="dark"] .count-filter-tag {
+      color: #93c5fd;
+      background: rgba(37, 99, 235, 0.15);
+      border-color: rgba(59, 130, 246, 0.3);
     }
 
     [data-theme="dark"] #meta-bar,
@@ -1898,6 +1932,29 @@
       border-color: #f87171;
     }
 
+    [data-theme="dark"] .panel-btn {
+      color: #c4b5fd;
+      background: rgba(124, 58, 237, 0.2);
+      border-color: rgba(139, 92, 246, 0.38);
+    }
+
+    [data-theme="dark"] .panel-btn:hover {
+      background: rgba(124, 58, 237, 0.34);
+      border-color: #a78bfa;
+      color: #f5f3ff;
+    }
+
+    [data-theme="dark"] .panel-btn.pub {
+      color: #fca5a5;
+      background: rgba(185, 28, 28, 0.2);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    [data-theme="dark"] .panel-btn.pub:hover {
+      background: rgba(185, 28, 28, 0.35);
+      border-color: #f87171;
+    }
+
     [data-theme="dark"] .empty {
       color: #94a3b8;
     }
@@ -1948,10 +2005,6 @@
       .header-actions {
         width: 100%;
         justify-content: space-between;
-      }
-
-      .tech-stack-badges {
-        gap: 4px;
       }
     }
 
@@ -2961,27 +3014,44 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      margin: -4px 0 14px 0;
+      margin: 0;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
     }
     .health-pills-label {
-      font-size: 0.72rem;
-      font-weight: 600;
+      font-size: 0.7rem;
+      font-weight: 700;
       color: #64748b;
       margin-right: 4px;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
+    }
+    .health-pills-row .filter-pill b {
+      background: rgba(0, 0, 0, 0.06);
+      color: inherit;
+    }
+    .health-pills-row .filter-pill:hover b,
+    .health-pills-row .filter-pill.active b {
+      background: rgba(0, 0, 0, 0.22);
+      color: #ffffff;
     }
     .filter-pill.pill-h-online { border-color: #bbf7d0; color: #15803d; background: #f0fdf4; }
+    .filter-pill.pill-h-online:hover,
     .filter-pill.pill-h-online.active { background: #16a34a; color: #fff; border-color: #16a34a; }
     .filter-pill.pill-h-cf { border-color: #fed7aa; color: #c2410c; background: #fff7ed; }
+    .filter-pill.pill-h-cf:hover,
     .filter-pill.pill-h-cf.active { background: #ea580c; color: #fff; border-color: #ea580c; }
     .filter-pill.pill-h-err { border-color: #fde68a; color: #b45309; background: #fffbeb; }
+    .filter-pill.pill-h-err:hover,
     .filter-pill.pill-h-err.active { background: #d97706; color: #fff; border-color: #d97706; }
     .filter-pill.pill-h-offline { border-color: #fecaca; color: #b91c1c; background: #fef2f2; }
+    .filter-pill.pill-h-offline:hover,
     .filter-pill.pill-h-offline.active { background: #dc2626; color: #fff; border-color: #dc2626; }
     .filter-pill.pill-h-ext { border-color: #bfdbfe; color: #1d4ed8; background: #eff6ff; }
+    .filter-pill.pill-h-ext:hover,
     .filter-pill.pill-h-ext.active { background: #2563eb; color: #fff; border-color: #2563eb; }
     .filter-pill.pill-h-orphan { border-color: #e9d5ff; color: #7e22ce; background: #faf5ff; }
+    .filter-pill.pill-h-orphan:hover,
     .filter-pill.pill-h-orphan.active { background: #9333ea; color: #fff; border-color: #9333ea; }
 
     .health-strip {
@@ -3108,17 +3178,34 @@
       background: #334155;
       color: #fff;
     }
+    [data-theme="dark"] .health-pills-row {
+      border-top-color: #1f2937;
+    }
+    [data-theme="dark"] .health-pills-row .filter-pill b {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    [data-theme="dark"] .health-pills-row .filter-pill:hover b,
+    [data-theme="dark"] .health-pills-row .filter-pill.active b {
+      background: rgba(0, 0, 0, 0.25);
+      color: #ffffff;
+    }
     [data-theme="dark"] .filter-pill.pill-h-online { border-color: rgba(74, 222, 128, 0.3); color: #4ade80; background: rgba(22, 163, 74, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-online:hover,
     [data-theme="dark"] .filter-pill.pill-h-online.active { background: #16a34a; color: #fff; }
     [data-theme="dark"] .filter-pill.pill-h-cf { border-color: rgba(251, 146, 60, 0.3); color: #fb923c; background: rgba(234, 88, 12, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-cf:hover,
     [data-theme="dark"] .filter-pill.pill-h-cf.active { background: #ea580c; color: #fff; }
     [data-theme="dark"] .filter-pill.pill-h-err { border-color: rgba(251, 191, 36, 0.3); color: #fbbf24; background: rgba(217, 119, 6, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-err:hover,
     [data-theme="dark"] .filter-pill.pill-h-err.active { background: #d97706; color: #fff; }
     [data-theme="dark"] .filter-pill.pill-h-offline { border-color: rgba(248, 113, 113, 0.3); color: #f87171; background: rgba(220, 38, 38, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-offline:hover,
     [data-theme="dark"] .filter-pill.pill-h-offline.active { background: #dc2626; color: #fff; }
     [data-theme="dark"] .filter-pill.pill-h-ext { border-color: rgba(96, 165, 250, 0.3); color: #60a5fa; background: rgba(37, 99, 235, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-ext:hover,
     [data-theme="dark"] .filter-pill.pill-h-ext.active { background: #2563eb; color: #fff; }
     [data-theme="dark"] .filter-pill.pill-h-orphan { border-color: rgba(216, 180, 254, 0.3); color: #d8b4fe; background: rgba(147, 51, 234, 0.12); }
+    [data-theme="dark"] .filter-pill.pill-h-orphan:hover,
     [data-theme="dark"] .filter-pill.pill-h-orphan.active { background: #9333ea; color: #fff; }
   </style>
 </head>
@@ -3172,13 +3259,6 @@
     </div>
 
     <div class="header-actions">
-      <div class="tech-stack-badges">
-        <span class="tech-chip chip-safeline" title="Safeline Web Application Firewall">Safeline WAF</span>
-        <span class="tech-chip chip-npm" title="Nginx Proxy Manager">Nginx Proxy Manager</span>
-        <span class="tech-chip chip-proxmox" title="Proxmox Virtual Environment">Proxmox VE</span>
-        <span class="tech-chip chip-vmware" title="VMware ESXi & vCenter">VMware ESXi</span>
-      </div>
-
       <!-- Inventory Management Feature -->
       <button id="inventory-btn" class="inventory-btn" onclick="openInventoryModal()"
         title="Kelola inventory Proxmox, VMware, Safeline, NPM & Cloudflare di Database">
@@ -3209,6 +3289,7 @@
       <div class="rescan-container">
         <select id="rescan-mode" class="rescan-mode-select" title="Select scan mode">
           <option value="false">Full Scan (All + SSH)</option>
+          <option value="panels">Scan Panel & Domain (SSH)</option>
           <option value="true">Quick Scan (Skip SSH)</option>
         </select>
         <button id="rescan-btn" class="rescan-btn" onclick="startRescan()"
@@ -3295,11 +3376,13 @@
   </div>
 
   <input id="q" placeholder="Filter by domain, IP, or VM name (e.g., mysite, 192.168.36, web-app)..." autofocus>
-  <div id="meta-bar">
-    <div id="count">Loading domains...</div>
-    <div id="filter-pills" class="pills-container"></div>
+  <div class="filter-toolbar">
+    <div id="meta-bar">
+      <div id="count">Loading domains...</div>
+      <div id="filter-pills" class="pills-container"></div>
+    </div>
+    <div id="health-pills" class="health-pills-row"></div>
   </div>
-  <div id="health-pills" class="health-pills-row"></div>
   <div id="results"></div>
 
   {% if auth_enabled %}
@@ -3804,7 +3887,48 @@
   `;
     }
 
-    function vmBox(vm, fallbackIp, proxyType = null) {
+    function safeHttpUrl(url) {
+      if (!url || typeof url !== 'string') return '';
+      const trimmed = url.trim();
+      if (!/^https?:\/\//i.test(trimmed)) return '';
+      return trimmed;
+    }
+
+    function renderPanelButtons(panels) {
+      if (!Array.isArray(panels) || panels.length === 0) return '';
+      const links = [];
+      for (const p of panels) {
+        const label = escapeHtml(p.panel_name || p.panel_type || 'Panel');
+        const estTag = p.estimated ? '<span class="panel-est-tag">(default)</span>' : '';
+        const baseTitle = p.estimated
+          ? `Buka ${p.panel_name || 'Panel'} (port default — jalankan Rescan untuk auto-deteksi port & path asli)`
+          : `Buka ${p.panel_name || 'Panel'} Web UI`;
+
+        const customUrl = safeHttpUrl(p.custom_url);
+        const localUrl = safeHttpUrl(p.local_url);
+        const publicUrl = safeHttpUrl(p.public_url);
+
+        if (customUrl) {
+          links.push(`<a href="${escapeHtml(customUrl)}" target="_blank" rel="noopener noreferrer" class="panel-btn" title="${escapeHtml(baseTitle)} (Domain)">
+            ↗ ${label}: <b>${escapeHtml(customUrl)}</b>${estTag}
+          </a>`);
+        }
+        if (localUrl && localUrl !== customUrl) {
+          links.push(`<a href="${escapeHtml(localUrl)}" target="_blank" rel="noopener noreferrer" class="panel-btn" title="${escapeHtml(baseTitle)} (Local IP)">
+            ↗ ${label}: <b>${escapeHtml(localUrl)}</b>${estTag}
+          </a>`);
+        }
+        if (publicUrl && publicUrl !== customUrl && publicUrl !== localUrl) {
+          links.push(`<a href="${escapeHtml(publicUrl)}" target="_blank" rel="noopener noreferrer" class="panel-btn pub" title="${escapeHtml(baseTitle)} (Public IP)">
+            ↗ ${label} (Public): <b>${escapeHtml(publicUrl)}</b>${estTag}
+          </a>`);
+        }
+      }
+      if (links.length === 0) return '';
+      return `<div class="safeline-action">${links.join('')}</div>`;
+    }
+
+    function vmBox(vm, fallbackIp, proxyType = null, fallbackPanels = null) {
       let targetIp = (fallbackIp && fallbackIp !== '-') ? fallbackIp : ((vm && vm.local_ip) ? vm.local_ip : '-');
       let localIp = (vm && vm.local_ip) ? vm.local_ip : targetIp;
 
@@ -3835,6 +3959,9 @@
         </a>
         ${publicBtn}
       </div>`;
+      } else {
+        const vmPanels = (vm && Array.isArray(vm.panels) && vm.panels.length > 0) ? vm.panels : fallbackPanels;
+        proxyLinkHtml = renderPanelButtons(vmPanels);
       }
 
       if (!vm) {
@@ -3911,7 +4038,7 @@
           </div>
         </div>
         ${healthStripHtml}
-        <div class="chain">${vmBox(entry.web_vm, target, null)}</div>
+        <div class="chain">${vmBox(entry.web_vm, target, null, entry.web_panels)}</div>
       </div>`;
         }
 
@@ -3937,7 +4064,7 @@
         <div class="chain">
           ${vmBox(proxyVm, entry.found_on_ip, ptype)}
           <span class="arrow">→ forwarded to →</span>
-          ${vmBox(entry.backend_vm, entry.backend_ip, null)}
+          ${vmBox(entry.backend_vm, entry.backend_ip, null, entry.backend_panels)}
         </div>
       </div>`;
         }
@@ -3949,7 +4076,7 @@
         </div>
       </div>
       ${healthStripHtml}
-      <div class="chain">${vmBox(entry.web_vm, entry.found_on_ip, null)}</div>
+      <div class="chain">${vmBox(entry.web_vm, entry.found_on_ip, null, entry.web_panels)}</div>
     </div>`;
       }).join('');
     }
@@ -4011,6 +4138,19 @@
         if (w.all_ips && w.all_ips.toLowerCase().includes(query)) return true;
         if (w.proxmox_host && w.proxmox_host.toLowerCase().includes(query)) return true;
         if (w.node && w.node.toLowerCase().includes(query)) return true;
+      }
+      const allPanels = [
+        ...(entry.backend_panels || []),
+        ...(entry.web_panels || []),
+        ...((b && b.panels) || []),
+        ...((w && w.panels) || []),
+      ];
+      for (const pnl of allPanels) {
+        if (pnl.panel_name && pnl.panel_name.toLowerCase().includes(query)) return true;
+        if (pnl.panel_type && pnl.panel_type.toLowerCase().includes(query)) return true;
+        if (pnl.local_url && pnl.local_url.toLowerCase().includes(query)) return true;
+        if (pnl.public_url && pnl.public_url.toLowerCase().includes(query)) return true;
+        if (pnl.custom_url && pnl.custom_url.toLowerCase().includes(query)) return true;
       }
       return false;
     }
@@ -4086,15 +4226,12 @@
         ? typeFiltered
         : typeFiltered.filter(entry => matchesHealthFilter(entry, currentHealthFilter));
 
-      const proxyBreakdown = [];
-      if (counts.safelineVmCount > 0) proxyBreakdown.push(`<b>${counts.safelineVmText}</b> Safeline`);
-      if (counts.npmVmCount > 0) proxyBreakdown.push(`<b>${counts.npmVmText}</b> NPM`);
-      const proxyDetailText = proxyBreakdown.length ? ` <span class="count-sub">(${proxyBreakdown.join(', ')})</span>` : '';
-
-      const proxyRowHtml = `<div class="proxy-count-row">Proxy Hosts: <b>${counts.totalProxyVmCount}</b> LXC/VM${proxyDetailText}</div>`;
+      const proxySummary = counts.totalProxyVmCount > 0
+        ? `<span class="count-sep">&middot;</span><span><b>${counts.totalProxyVmCount}</b> Proxy Hosts</span>`
+        : '';
 
       if (!query && currentTypeFilter === 'all' && currentHealthFilter === 'all') {
-        countEl.innerHTML = `<div>Total <b>${allData.length}</b> registered domains <span class="count-sub">(<b>${counts.safeline}</b> Safeline, <b>${counts.npm}</b> NPM)</span></div>${proxyRowHtml}`;
+        countEl.innerHTML = `<span>Total <b>${allData.length}</b> domains</span>${proxySummary}`;
       } else {
         let filterLabels = [];
         if (currentTypeFilter !== 'all') {
@@ -4104,10 +4241,10 @@
           filterLabels.push(currentHealthFilter.toUpperCase());
         }
         if (query) {
-          filterLabels.push(`"${query}"`);
+          filterLabels.push(`"${escapeHtml(query)}"`);
         }
-        let filterText = filterLabels.length ? ` [${filterLabels.join(', ')}]` : '';
-        countEl.innerHTML = `<div>Showing <b>${finalFiltered.length}</b> of <b>${allData.length}</b> domains${filterText} <span class="count-sub">(<b>${counts.safeline}</b> Safeline, <b>${counts.npm}</b> NPM)</span></div>${proxyRowHtml}`;
+        let filterTag = filterLabels.length ? `<span class="count-filter-tag">${filterLabels.join(' &middot; ')}</span>` : '';
+        countEl.innerHTML = `<span>Showing <b>${finalFiltered.length}</b> of <b>${allData.length}</b> domains</span>${filterTag}${proxySummary}`;
       }
 
       render(finalFiltered);
@@ -4140,7 +4277,9 @@
 
     /* Rescan Management */
     function startRescan() {
-      const skipSsh = rescanMode.value === "true";
+      const val = rescanMode.value;
+      const skipSsh = val === "true";
+      const mode = val === "panels" ? "panels" : (skipSsh ? "quick" : "full");
       rescanBtn.disabled = true;
       rescanBtn.classList.add('scanning');
       rescanLabel.textContent = 'Starting...';
@@ -4148,7 +4287,7 @@
       fetch('/api/rescan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skip_ssh: skipSsh })
+        body: JSON.stringify({ skip_ssh: skipSsh, mode: mode })
       })
         .then(async r => {
           if (handleAuthRedirect(r)) return null;
@@ -4936,6 +5075,18 @@
             </button>
           </div>
         </div>
+        <div class="inv-form-group" style="margin-bottom: 12px;">
+          <label for="ssh-passphrase" style="display: flex; align-items: center; justify-content: space-between;">
+            <span>Passphrase SSH Private Key (opsional)</span>
+            ${cfg.has_passphrase ? '<span style="font-size: 0.72rem; font-weight: 600; color: #059669;">🔒 Passphrase tersimpan</span>' : ''}
+          </label>
+          <input type="password" id="ssh-passphrase" autocomplete="off" placeholder="${cfg.has_passphrase ? '•••••••• (kosongkan jika tidak ingin mengubah)' : 'Isi jika private key SSH Anda memakai passphrase'}">
+          ${cfg.has_passphrase ? `
+          <label style="display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.75rem; font-weight: 500; color: #64748b; cursor: pointer;">
+            <input type="checkbox" id="ssh-clear-passphrase" style="width: auto; margin: 0;">
+            Hapus passphrase tersimpan
+          </label>` : ''}
+        </div>
         <div class="inv-form-row" style="margin-bottom: 16px;">
           <div class="inv-form-group">
             <label for="ssh-port">Port SSH</label>
@@ -4959,11 +5110,15 @@
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
 
+      const passphraseInput = document.getElementById('ssh-passphrase');
+      const clearPassEl = document.getElementById('ssh-clear-passphrase');
       const payload = {
         user: document.getElementById('ssh-user').value.trim(),
         key_path: document.getElementById('ssh-key').value.trim(),
         port: parseInt(document.getElementById('ssh-port').value) || 22,
-        timeout: parseInt(document.getElementById('ssh-timeout').value) || 8
+        timeout: parseInt(document.getElementById('ssh-timeout').value) || 8,
+        passphrase: passphraseInput ? passphraseInput.value : '',
+        clear_passphrase: clearPassEl ? clearPassEl.checked : false
       };
 
       fetch('/api/inventory/ssh-default', {
@@ -4974,10 +5129,14 @@
         .then(r => r.json())
         .then(res => {
           if (res.status === 'success') {
-            invData.ssh = payload;
-            alertEl.className = 'modal-alert success';
-            alertEl.textContent = '✅ ' + res.message;
-            alertEl.style.display = 'flex';
+            invData.ssh = res.data || { ...payload, passphrase: '', has_passphrase: Boolean(payload.passphrase && !payload.clear_passphrase) };
+            renderSshSettings();
+            const newAlertEl = document.getElementById('ssh-alert');
+            if (newAlertEl) {
+              newAlertEl.className = 'modal-alert success';
+              newAlertEl.textContent = '✅ ' + res.message;
+              newAlertEl.style.display = 'flex';
+            }
           } else {
             throw new Error(res.message);
           }

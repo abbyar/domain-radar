@@ -73,7 +73,7 @@ app.permanent_session_lifetime = timedelta(days=SESSION_LIFETIME_DAYS)
 
 
 def init_auth_db():
-    """Ensure auth_users table exists and has a default user."""
+    """Ensure auth_users and vm_panels tables exist and auth_users has a default user."""
     try:
         conn = get_conn()
         conn.execute("""
@@ -82,6 +82,23 @@ def init_auth_db():
                 username TEXT NOT NULL UNIQUE,
                 password_hash TEXT NOT NULL,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS vm_panels (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                proxmox_host TEXT DEFAULT '',
+                vmid INTEGER DEFAULT 0,
+                found_on_ip TEXT NOT NULL,
+                panel_type TEXT NOT NULL,
+                panel_name TEXT NOT NULL,
+                scheme TEXT DEFAULT 'https',
+                port TEXT DEFAULT '',
+                path TEXT DEFAULT '',
+                custom_url TEXT,
+                detected_by TEXT DEFAULT 'auto',
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(proxmox_host, vmid, found_on_ip, panel_type)
             )
         """)
         conn.commit()
@@ -189,6 +206,99 @@ health_check_state = {
 }
 
 
+PANEL_FALLBACK_SPECS = [
+    ("aapanel", "aaPanel", "https", "7800", ("aapanel",)),
+    ("hestiacp", "HestiaCP", "https", "8083", ("hestia",)),
+    ("cyberpanel", "CyberPanel", "https", "8090", ("cyberpanel",)),
+    ("cloudpanel", "CloudPanel", "https", "8443", ("cloudpanel",)),
+    ("cpanel", "cPanel / WHM", "https", "2087", ("cpanel",)),
+    ("directadmin", "DirectAdmin", "https", "2222", ("directadmin",)),
+    ("plesk", "Plesk", "https", "8443", ("plesk",)),
+    ("webmin", "Webmin", "https", "10000", ("webmin", "virtualmin")),
+    ("fastpanel", "FastPanel", "https", "8888", ("fastpanel",)),
+    ("ispconfig", "ISPConfig", "https", "8080", ("ispconfig",)),
+]
+
+
+def _format_panel_entry(p, local_ip, public_ip, estimated=False):
+    scheme = p.get("scheme") if p.get("scheme") in ("http", "https") else "https"
+    port = str(p.get("port") or "").strip()
+    port_part = f":{port}" if port else ""
+    path = str(p.get("path") or "").strip()
+    if path and not path.startswith("/"):
+        path = "/" + path
+    if path == "/":
+        path = ""
+    local_url = f"{scheme}://{local_ip}{port_part}{path}" if local_ip else None
+    public_url = (
+        f"{scheme}://{public_ip}{port_part}{path}"
+        if public_ip and public_ip != local_ip
+        else None
+    )
+    custom_url = p.get("custom_url") or None
+    if custom_url and not str(custom_url).startswith(("http://", "https://")):
+        custom_url = None
+    return {
+        "panel_type": p["panel_type"],
+        "panel_name": p["panel_name"],
+        "scheme": scheme,
+        "port": port,
+        "path": path,
+        "local_url": local_url,
+        "public_url": public_url,
+        "custom_url": custom_url,
+        "estimated": bool(estimated),
+    }
+
+
+def resolve_vm_panels(vm, fallback_ip, panels_by_vm, panels_by_ip, aapanel_ips):
+    """Return list of formatted panel UI links for a VM or IP."""
+    local_ip = (vm.get("local_ip") if vm else None) or fallback_ip
+    public_ip = vm.get("public_ip") if vm else None
+    if local_ip == public_ip and public_ip:
+        local_ip = None
+
+    raw_panels = []
+    if vm:
+        raw_panels = list(panels_by_vm.get((vm.get("proxmox_host") or "", int(vm.get("vmid") or 0)), []))
+    if not raw_panels:
+        for ip_cand in (local_ip, fallback_ip, public_ip):
+            if ip_cand and ip_cand in panels_by_ip:
+                raw_panels = list(panels_by_ip[ip_cand])
+                break
+
+    if raw_panels:
+        return [_format_panel_entry(p, local_ip, public_ip, estimated=False) for p in raw_panels]
+
+    # Smart fallback before first Rescan has populated vm_panels
+    vm_name = (vm.get("name") or "").lower() if vm else ""
+    ip_candidates = {ip for ip in (local_ip, fallback_ip, public_ip) if ip}
+    if ip_candidates & aapanel_ips or "aapanel" in vm_name:
+        return [
+            _format_panel_entry(
+                {"panel_type": "aapanel", "panel_name": "aaPanel", "scheme": "https", "port": "7800", "path": ""},
+                local_ip,
+                public_ip,
+                estimated=True,
+            )
+        ]
+
+    if vm_name:
+        for ptype, pname, scheme, port, keywords in PANEL_FALLBACK_SPECS:
+            if ptype == "aapanel":
+                continue
+            if any(kw in vm_name for kw in keywords):
+                return [
+                    _format_panel_entry(
+                        {"panel_type": ptype, "panel_name": pname, "scheme": scheme, "port": port, "path": ""},
+                        local_ip,
+                        public_ip,
+                        estimated=True,
+                    )
+                ]
+    return []
+
+
 def resolve_vm(conn, ip, prefer_host=None):
     """Find VM/LXC details by local IP, public IP, or secondary IPs on multi-NIC VMs.
     If prefer_host is specified, prioritize matching VM on the same Proxmox host
@@ -254,6 +364,27 @@ def search_domain(domain=""):
     except sqlite3.OperationalError:
         pass
 
+    panels_by_vm = {}
+    panels_by_ip = {}
+    try:
+        for prow in conn.execute("SELECT * FROM vm_panels ORDER BY panel_type").fetchall():
+            pdict = dict(prow)
+            vm_key = (pdict.get("proxmox_host") or "", int(pdict.get("vmid") or 0))
+            if vm_key[0] and vm_key[1]:
+                panels_by_vm.setdefault(vm_key, []).append(pdict)
+            if pdict.get("found_on_ip"):
+                panels_by_ip.setdefault(pdict["found_on_ip"], []).append(pdict)
+    except sqlite3.OperationalError:
+        pass
+
+    aapanel_ips = set()
+    try:
+        for arow in conn.execute("SELECT DISTINCT found_on_ip FROM domain_map WHERE source_type = 'aapanel'").fetchall():
+            if arow[0]:
+                aapanel_ips.add(arow[0])
+    except sqlite3.OperationalError:
+        pass
+
     mapped_domains = set()
     results = []
     seen = set()
@@ -285,16 +416,28 @@ def search_domain(domain=""):
             entry["backend_vm"] = resolve_vm(conn, row["upstream_ip"], prefer_host=proxy_host)
         else:
             # Check if the VM hosting this web config is protected by Safeline or NPM (direct or wildcard)
+            # Include all IPs of multi-NIC VMs (local_ip, public_ip, all_ips) so proxy upstream on a secondary NIC still matches
             parts = row["domain"].split(".")
             wildcard_parent = "*." + ".".join(parts[1:]) if len(parts) >= 2 else None
-            web_host = entry["web_vm"]["proxmox_host"] if entry.get("web_vm") else None
+            web_vm = entry.get("web_vm")
+            web_host = web_vm["proxmox_host"] if web_vm else None
+            candidate_ips = []
+            for ip_val in (
+                [row["found_on_ip"]]
+                + ([web_vm.get("local_ip"), web_vm.get("public_ip")] if web_vm else [])
+                + ([(s.strip()) for s in (web_vm.get("all_ips") or "").split(",")] if web_vm else [])
+            ):
+                if ip_val and ip_val not in candidate_ips:
+                    candidate_ips.append(ip_val)
+
+            placeholders = ",".join("?" for _ in candidate_ips)
             proxy_rows = conn.execute(
-                """SELECT * FROM domain_map 
+                f"""SELECT * FROM domain_map 
                    WHERE source_type IN ('safeline', 'npm') 
-                     AND upstream_ip = ? 
+                     AND upstream_ip IN ({placeholders})
                      AND (domain = ? OR domain = ?)
                    ORDER BY CASE WHEN source_type = 'safeline' THEN 0 ELSE 1 END""",
-                (row["found_on_ip"], row["domain"], wildcard_parent or ""),
+                (*candidate_ips, row["domain"], wildcard_parent or ""),
             ).fetchall()
 
             proxy_row = None
@@ -317,7 +460,7 @@ def search_domain(domain=""):
                 entry["proxy_vm"] = resolve_vm(conn, proxy_row["found_on_ip"], prefer_host=web_host)
                 entry["safeline_vm"] = entry["proxy_vm"]
                 entry["found_on_ip"] = proxy_row["found_on_ip"]
-                entry["backend_ip"] = row["found_on_ip"]
+                entry["backend_ip"] = proxy_row["upstream_ip"] or row["found_on_ip"]
                 entry["backend_port"] = proxy_row["upstream_port"]
                 entry["backend_vm"] = entry.pop("web_vm")
                 entry["proxy_rule"] = proxy_row["domain"]
@@ -326,6 +469,22 @@ def search_domain(domain=""):
                 entry["is_proxy"] = False
                 entry["is_safeline"] = False
                 entry["is_npm"] = False
+
+        # Attach detected/estimated hosting panel UI links (aaPanel, 1Panel, HestiaCP, CyberPanel, etc.)
+        if entry.get("is_proxy"):
+            b_panels = resolve_vm_panels(
+                entry.get("backend_vm"), entry.get("backend_ip"), panels_by_vm, panels_by_ip, aapanel_ips
+            )
+            entry["backend_panels"] = b_panels
+            if entry.get("backend_vm"):
+                entry["backend_vm"]["panels"] = b_panels
+        else:
+            w_panels = resolve_vm_panels(
+                entry.get("web_vm"), entry.get("found_on_ip"), panels_by_vm, panels_by_ip, aapanel_ips
+            )
+            entry["web_panels"] = w_panels
+            if entry.get("web_vm"):
+                entry["web_vm"]["panels"] = w_panels
 
         # Prevent duplicate cards if the same domain is detected on proxy & web backend simultaneously
         card_key = (
@@ -347,6 +506,11 @@ def search_domain(domain=""):
             if domain and domain not in cf_domain:
                 continue
             origin_vm = resolve_vm(conn, cf_rec.get("content"))
+            origin_panels = resolve_vm_panels(
+                origin_vm, cf_rec.get("content"), panels_by_vm, panels_by_ip, aapanel_ips
+            )
+            if origin_vm:
+                origin_vm["panels"] = origin_panels
             results.append({
                 "domain": cf_domain,
                 "source_type": "cloudflare_only",
@@ -356,6 +520,7 @@ def search_domain(domain=""):
                 "is_npm": False,
                 "is_cf_orphan": True,
                 "web_vm": origin_vm,
+                "web_panels": origin_panels,
                 "cf_record": cf_rec,
                 "health": health_map.get(cf_domain),
             })
@@ -364,16 +529,26 @@ def search_domain(domain=""):
     return results
 
 
-def _run_rescan_worker(skip_ssh=False):
+def _run_rescan_worker(skip_ssh=False, mode="full"):
     global rescan_state
     start_time = time.time()
     try:
-        cmd = [sys.executable, "-u", "run_all.py"]
-        if skip_ssh:
-            cmd.append("--skip-ssh")
+        if mode == "panels":
+            cmd = [sys.executable, "-u", "collector_domains.py", "--lxc-only"]
+        else:
+            cmd = [sys.executable, "-u", "run_all.py"]
+            if skip_ssh:
+                cmd.append("--skip-ssh")
 
         sub_env = dict(os.environ)
         sub_env["PYTHONUNBUFFERED"] = "1"
+        if not sub_env.get("SSH_KEY_PASSPHRASE"):
+            try:
+                stored_pw = (inventory_store.get_ssh_default() or {}).get("passphrase")
+                if stored_pw:
+                    sub_env["SSH_KEY_PASSPHRASE"] = stored_pw
+            except Exception:
+                pass
 
         process = subprocess.Popen(
             cmd,
@@ -388,11 +563,14 @@ def _run_rescan_worker(skip_ssh=False):
         )
 
         step_pattern = re.compile(r"\[(?:Step|Langkah)\s*(\d+)/(\d+)\]\s*(.*)", re.IGNORECASE)
+        pve_fail_count = 0
 
         for line in iter(process.stdout.readline, ""):
             line_str = line.strip()
             if not line_str:
                 continue
+            if "[PVE SSH FAILED]" in line_str and "Private key file is encrypted" in line_str:
+                pve_fail_count += 1
             m = step_pattern.search(line_str)
             if m:
                 with rescan_lock:
@@ -400,15 +578,25 @@ def _run_rescan_worker(skip_ssh=False):
                     rescan_state["total_steps"] = int(m.group(2))
                     clean_step = m.group(3).split(":", 1)[0].strip()
                     rescan_state["current_step"] = clean_step
+            elif mode == "panels" and line_str.startswith("[domains]"):
+                with rescan_lock:
+                    rescan_state["step_index"] = 1
+                    rescan_state["total_steps"] = 1
+                    rescan_state["current_step"] = line_str.replace("[domains]", "").strip()
 
         process.wait()
         duration = round(time.time() - start_time, 1)
 
         with rescan_lock:
             if process.returncode == 0:
-                rescan_state["status"] = "completed"
-                rescan_state["current_step"] = "Scan completed successfully."
-                rescan_state["error"] = None
+                if pve_fail_count > 0:
+                    rescan_state["status"] = "error"
+                    rescan_state["current_step"] = "SSH key terenkripsi — masukkan Passphrase SSH di menu Inventory → SSH Default."
+                    rescan_state["error"] = f"{pve_fail_count} node PVE gagal SSH (Private key file is encrypted). Isi Passphrase di Inventory → SSH Default lalu Rescan lagi."
+                else:
+                    rescan_state["status"] = "completed"
+                    rescan_state["current_step"] = "Scan completed successfully."
+                    rescan_state["error"] = None
             else:
                 rescan_state["status"] = "error"
                 rescan_state["current_step"] = "Scan failed."
@@ -594,8 +782,13 @@ def api_stats():
 def api_rescan():
     global rescan_state
     data = request.get_json(silent=True) or {}
+    mode = str(data.get("mode", request.args.get("mode", ""))).strip().lower()
     skip_ssh_val = data.get("skip_ssh", request.args.get("skip_ssh", "false"))
     skip_ssh = str(skip_ssh_val).lower() in ("1", "true", "yes")
+    if not mode:
+        mode = "quick" if skip_ssh else "full"
+    elif mode == "quick":
+        skip_ssh = True
 
     with rescan_lock:
         if rescan_state["is_running"]:
@@ -608,22 +801,23 @@ def api_rescan():
         rescan_state.update({
             "is_running": True,
             "status": "running",
-            "current_step": "Starting inventory pipeline...",
+            "current_step": "Scanning panels & domains via SSH..." if mode == "panels" else "Starting inventory pipeline...",
             "step_index": 0,
-            "total_steps": 9,
+            "total_steps": 1 if mode == "panels" else 9,
             "started_at": time.time(),
             "duration": 0,
             "error": None,
             "skip_ssh": skip_ssh,
         })
 
-    thread = threading.Thread(target=_run_rescan_worker, args=(skip_ssh,), daemon=True)
+    thread = threading.Thread(target=_run_rescan_worker, args=(skip_ssh, mode), daemon=True)
     thread.start()
 
     return jsonify({
         "status": "started",
         "message": "Rescan initiated.",
-        "skip_ssh": skip_ssh
+        "skip_ssh": skip_ssh,
+        "mode": mode,
     })
 
 
@@ -742,7 +936,7 @@ def api_inventory_summary():
     return jsonify({
         "status": "success",
         "data": inventory_store.get_inventory_summary(),
-        "ssh_default": inventory_store.get_ssh_default()
+        "ssh_default": inventory_store.get_ssh_default_public()
     })
 
 
@@ -953,11 +1147,15 @@ def api_inventory_cloudflare_test():
 @app.route("/api/inventory/ssh-default", methods=["GET", "POST"])
 def api_inventory_ssh_default():
     if request.method == "GET":
-        return jsonify({"status": "success", "data": inventory_store.get_ssh_default()})
+        return jsonify({"status": "success", "data": inventory_store.get_ssh_default_public()})
     data = request.get_json(silent=True) or request.form.to_dict()
     try:
         inventory_store.set_ssh_default(data)
-        return jsonify({"status": "success", "message": "Pengaturan SSH default berhasil disimpan."})
+        return jsonify({
+            "status": "success",
+            "message": "Pengaturan SSH default berhasil disimpan.",
+            "data": inventory_store.get_ssh_default_public(),
+        })
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 400
 

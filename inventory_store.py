@@ -301,9 +301,10 @@ def auto_migrate_from_yaml(config_path="config.yaml", force=False):
             except Exception:
                 pass
 
-    # 6. Global SSH settings
+    # 6. Global SSH settings (only seed from config.yaml if not already saved in DB, unless force=True)
     ssh_def = cfg.get("ssh_default")
-    if ssh_def:
+    ssh_exists = cur.execute("SELECT COUNT(*) FROM inv_settings WHERE key = 'ssh_default'").fetchone()[0]
+    if ssh_def and (ssh_exists == 0 or force):
         cur.execute("""
             INSERT INTO inv_settings (key, value) VALUES ('ssh_default', ?)
             ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=CURRENT_TIMESTAMP
@@ -457,10 +458,33 @@ def get_ssh_default():
     return {"user": "root", "key_path": "", "port": 22, "timeout": 8}
 
 
+def get_ssh_default_public():
+    """Return ssh_default safe for API/UI responses (never exposes plaintext passphrase)."""
+    cfg = dict(get_ssh_default() or {})
+    has_pw = bool(cfg.get("passphrase"))
+    cfg.pop("passphrase", None)
+    cfg["has_passphrase"] = has_pw
+    return cfg
+
+
 def set_ssh_default(ssh_dict):
     init_tables()
+    existing = get_ssh_default() or {}
+    payload = {
+        "user": str(ssh_dict.get("user") or existing.get("user") or "root").strip(),
+        "key_path": str(ssh_dict.get("key_path") if "key_path" in ssh_dict else existing.get("key_path", "")).strip(),
+        "port": int(ssh_dict.get("port") or existing.get("port") or 22),
+        "timeout": int(ssh_dict.get("timeout") or existing.get("timeout") or 8),
+    }
+    if ssh_dict.get("clear_passphrase"):
+        payload["passphrase"] = ""
+    elif "passphrase" in ssh_dict and str(ssh_dict.get("passphrase") or "") != "":
+        payload["passphrase"] = str(ssh_dict.get("passphrase"))
+    elif existing.get("passphrase"):
+        payload["passphrase"] = existing["passphrase"]
+
     conn = get_connection()
-    val_json = json.dumps(ssh_dict)
+    val_json = json.dumps(payload)
     conn.execute("""
         INSERT INTO inv_settings (key, value) VALUES ('ssh_default', ?)
         ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=CURRENT_TIMESTAMP

@@ -40,6 +40,13 @@ def get_ssh_passphrase():
     if pw_file and os.path.exists(pw_file):
         with open(pw_file, "r", encoding="utf-8") as f:
             return f.read().strip()
+    try:
+        import inventory_store
+        stored_pw = (inventory_store.get_ssh_default() or {}).get("passphrase")
+        if stored_pw:
+            return stored_pw
+    except Exception:
+        pass
     return None
 
 

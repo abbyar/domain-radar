@@ -62,12 +62,119 @@ IGNORE_TOKENS = {
     "$server_name",
 }
 
+PANEL_DISPLAY_NAMES = {
+    "aapanel": "aaPanel",
+    "1panel": "1Panel",
+    "hestiacp": "HestiaCP",
+    "cyberpanel": "CyberPanel",
+    "cloudpanel": "CloudPanel",
+    "cpanel": "cPanel / WHM",
+    "directadmin": "DirectAdmin",
+    "plesk": "Plesk",
+    "webmin": "Webmin",
+    "fastpanel": "FastPanel",
+    "ispconfig": "ISPConfig",
+}
+
+PANEL_DETECT_SCRIPT = r'''
+# 5. Hosting Control Panels (aaPanel, 1Panel, HestiaCP, CyberPanel, CloudPanel, cPanel, DirectAdmin, Plesk, Webmin, FastPanel, ISPConfig)
+# Emit: PANEL|<panel_type>|<scheme>|<port>|<path>|<bound_domain>
+if [ -d /www/server/panel ]; then
+  p_port=$(tr -d ' \t\r\n' < /www/server/panel/data/port.pl 2>/dev/null)
+  [ -z "$p_port" ] && p_port="7800"
+  p_path=$(tr -d ' \t\r\n' < /www/server/panel/data/admin_path.pl 2>/dev/null)
+  p_ssl=$(tr -d ' \t\r\n' < /www/server/panel/data/ssl.pl 2>/dev/null | tr 'A-Z' 'a-z')
+  if [ "$p_ssl" = "true" ] || [ "$p_ssl" = "1" ] || [ "$p_ssl" = "on" ]; then
+    p_scheme="https"
+  else
+    p_scheme="http"
+  fi
+  p_dom=$(tr -d ' \t\r\n' < /www/server/panel/data/domain.conf 2>/dev/null)
+  printf 'PANEL|aapanel|%s|%s|%s|%s\n' "$p_scheme" "$p_port" "$p_path" "$p_dom"
+fi
+
+if command -v 1pctl >/dev/null 2>&1 || [ -f /opt/1panel/db/1Panel.db ]; then
+  p_port="" ; p_path="" ; p_scheme="http" ; p_dom=""
+  if command -v 1pctl >/dev/null 2>&1; then
+    info=$(1pctl user-info 2>/dev/null)
+    p_port=$(printf '%s\n' "$info" | grep -iE 'port|端口' | grep -oE '[0-9]{2,5}' | head -n1)
+    p_path=$(printf '%s\n' "$info" | grep -iE 'entrance|安全入口' | sed -E 's/^[^:：]+[:：][[:space:]]*//' | tr -d ' \t\r\n')
+    if printf '%s\n' "$info" | grep -iqE 'https://|ssl.*enable|protocol.*https'; then
+      p_scheme="https"
+    fi
+  fi
+  if [ -z "$p_port" ] && [ -f /opt/1panel/db/1Panel.db ] && command -v sqlite3 >/dev/null 2>&1; then
+    p_port=$(sqlite3 /opt/1panel/db/1Panel.db "SELECT value FROM settings WHERE key='ServerPort';" 2>/dev/null | tr -d ' \t\r\n')
+    p_path=$(sqlite3 /opt/1panel/db/1Panel.db "SELECT value FROM settings WHERE key='SecurityEntrance';" 2>/dev/null | tr -d ' \t\r\n')
+    p_ssl=$(sqlite3 /opt/1panel/db/1Panel.db "SELECT value FROM settings WHERE key='SSL';" 2>/dev/null | tr -d ' \t\r\n' | tr 'A-Z' 'a-z')
+    if [ "$p_ssl" = "enable" ] || [ "$p_ssl" = "true" ] || [ "$p_ssl" = "1" ]; then
+      p_scheme="https"
+    fi
+    p_dom=$(sqlite3 /opt/1panel/db/1Panel.db "SELECT value FROM settings WHERE key='BindDomain';" 2>/dev/null | tr -d ' \t\r\n')
+  fi
+  [ -n "$p_port" ] && printf 'PANEL|1panel|%s|%s|%s|%s\n' "$p_scheme" "$p_port" "$p_path" "$p_dom"
+fi
+
+if [ -d /usr/local/hestia ]; then
+  p_port=$(grep -oP 'listen\s+(?:[0-9.]+:)?\K[0-9]+' /usr/local/hestia/nginx/conf/nginx.conf 2>/dev/null | head -n1)
+  [ -z "$p_port" ] && p_port="8083"
+  printf 'PANEL|hestiacp|https|%s||\n' "$p_port"
+fi
+
+if [ -d /usr/local/CyberCP ] || [ -d /usr/local/lscp ]; then
+  p_port=$(grep -oE ':[0-9]+' /usr/local/lscp/conf/bind.conf 2>/dev/null | tr -d ':' | head -n1)
+  [ -z "$p_port" ] && p_port="8090"
+  printf 'PANEL|cyberpanel|https|%s||\n' "$p_port"
+fi
+
+if [ -d /home/clp ]; then
+  p_port=$(grep -oP 'listen\s+(?:[0-9.]+:)?\K[0-9]+' /etc/nginx/sites-enabled/cloudpanel.conf 2>/dev/null | head -n1)
+  [ -z "$p_port" ] && p_port="8443"
+  printf 'PANEL|cloudpanel|https|%s||\n' "$p_port"
+fi
+
+if [ -d /usr/local/cpanel ]; then
+  printf 'PANEL|cpanel|https|2087||\n'
+fi
+
+if [ -d /usr/local/directadmin ]; then
+  p_port=$(grep -oP '^port=\K[0-9]+' /usr/local/directadmin/conf/directadmin.conf 2>/dev/null | head -n1)
+  [ -z "$p_port" ] && p_port="2222"
+  p_ssl=$(grep -oP '^ssl=\K[0-9]+' /usr/local/directadmin/conf/directadmin.conf 2>/dev/null | head -n1)
+  p_scheme="https"
+  [ "$p_ssl" = "0" ] && p_scheme="http"
+  printf 'PANEL|directadmin|%s|%s||\n' "$p_scheme" "$p_port"
+fi
+
+if [ -d /usr/local/psa ]; then
+  printf 'PANEL|plesk|https|8443||\n'
+fi
+
+if [ -f /etc/webmin/miniserv.conf ]; then
+  p_port=$(grep -oP '^port=\K[0-9]+' /etc/webmin/miniserv.conf 2>/dev/null | head -n1)
+  [ -z "$p_port" ] && p_port="10000"
+  p_ssl=$(grep -oP '^ssl=\K[0-9]+' /etc/webmin/miniserv.conf 2>/dev/null | head -n1)
+  p_scheme="https"
+  [ "$p_ssl" = "0" ] && p_scheme="http"
+  printf 'PANEL|webmin|%s|%s||\n' "$p_scheme" "$p_port"
+fi
+
+if [ -d /usr/local/fastpanel2 ]; then
+  printf 'PANEL|fastpanel|https|8888||\n'
+fi
+
+if [ -d /usr/local/ispconfig ]; then
+  printf 'PANEL|ispconfig|https|8080||\n'
+fi
+'''
+
 # Compact bash script run inside each LXC via `pct exec <vmid> -- bash -lc ...`
 # Emits structured lines:
 #   SAFELINE|<domain>|<upstream_ip>|<upstream_port>
 #   NPM|<domain>|<upstream_ip>|<upstream_port>
 #   AAPANEL|<domain>||
 #   WEB|<domain>||
+#   PANEL|<panel_type>|<scheme>|<port>|<path>|<bound_domain>
 LXC_DISCOVER_SCRIPT = r'''
 # 1. Safeline WAF
 if [ -d /data/safeline/resources/nginx/sites-enabled ]; then
@@ -126,7 +233,7 @@ if [ -d /etc/apache2/sites-enabled ] || [ -d /etc/httpd/conf.d ]; then
       [ -n "$d" ] && printf 'WEB|%s||\n' "$d"
     done
 fi
-'''
+''' + PANEL_DETECT_SCRIPT
 
 
 def get_ssh_passphrase():
@@ -137,6 +244,13 @@ def get_ssh_passphrase():
     if pw_file and os.path.exists(pw_file):
         with open(pw_file, "r", encoding="utf-8") as f:
             return f.read().strip()
+    try:
+        import inventory_store
+        stored_pw = (inventory_store.get_ssh_default() or {}).get("passphrase")
+        if stored_pw:
+            return stored_pw
+    except Exception:
+        pass
     return None
 
 
@@ -179,7 +293,7 @@ def connect_ssh(host, port, username, key_path, timeout=8):
 def scan_vm(ip, ssh_cfg):
     key_path = ssh_cfg.get("key_path", "")
     if not key_path or not os.path.exists(key_path):
-        return None
+        return None, []
     try:
         client = connect_ssh(
             ip,
@@ -190,10 +304,13 @@ def scan_vm(ip, ssh_cfg):
         )
         stdin, stdout, stderr = client.exec_command(GREP_CMD, timeout=ssh_cfg.get("timeout", 8))
         output = stdout.read().decode(errors="ignore")
+        panel_cmd = f"sh -c 'echo {_PANEL_SCRIPT_B64} | base64 -d | bash'"
+        _, p_stdout, _ = client.exec_command(panel_cmd, timeout=ssh_cfg.get("timeout", 8))
+        panel_out = p_stdout.read().decode(errors="ignore")
         client.close()
     except Exception as e:
         print(f"  [SSH FAILED] {ip}: {e}")
-        return None
+        return None, []
 
     domains = set()
     for line in output.splitlines():
@@ -201,12 +318,24 @@ def scan_vm(ip, ssh_cfg):
             token = token.strip().rstrip(";")
             if is_valid_domain(token):
                 domains.add(token.lower())
-    return domains
+    _, panels = parse_lxc_output(panel_out)
+    return domains, panels
+
+
+def _normalize_panel_path(raw_path):
+    p = (raw_path or "").strip()
+    if not p or p == "/":
+        return ""
+    if not p.startswith("/"):
+        p = "/" + p
+    return p
 
 
 def parse_lxc_output(output):
-    """Parse structured output from LXC_DISCOVER_SCRIPT into a deduplicated set of tuples:
-    (source_type, domain, upstream_ip, upstream_port)"""
+    """Parse structured output from LXC_DISCOVER_SCRIPT into:
+      - records: deduplicated set of (source_type, domain, upstream_ip, upstream_port)
+      - panels: list of dicts {panel_type, panel_name, scheme, port, path, custom_url}
+    """
     type_map = {
         "SAFELINE": "safeline",
         "NPM": "npm",
@@ -214,6 +343,7 @@ def parse_lxc_output(output):
         "WEB": "nginx_or_aapanel",
     }
     records = set()
+    panels_by_type = {}
     for line in output.splitlines():
         if "|" not in line:
             continue
@@ -221,6 +351,31 @@ def parse_lxc_output(output):
         if len(parts) < 2:
             continue
         tag = parts[0].strip().upper()
+        if tag == "PANEL":
+            ptype = parts[1].strip().lower()
+            if ptype not in PANEL_DISPLAY_NAMES:
+                continue
+            scheme = (parts[2].strip().lower() if len(parts) > 2 else "") or "https"
+            if scheme not in ("http", "https"):
+                scheme = "https"
+            port = (parts[3].strip() if len(parts) > 3 else "")
+            if port and not port.isdigit():
+                port = ""
+            path = _normalize_panel_path(parts[4] if len(parts) > 4 else "")
+            bound_dom = (parts[5].strip() if len(parts) > 5 else "")
+            custom_url = None
+            if bound_dom and is_valid_domain(bound_dom):
+                port_part = f":{port}" if port else ""
+                custom_url = f"{scheme}://{bound_dom}{port_part}{path}"
+            panels_by_type[ptype] = {
+                "panel_type": ptype,
+                "panel_name": PANEL_DISPLAY_NAMES[ptype],
+                "scheme": scheme,
+                "port": port,
+                "path": path,
+                "custom_url": custom_url,
+            }
+            continue
         if tag not in type_map:
             continue
         domain = parts[1].strip().strip(";").lower()
@@ -229,10 +384,11 @@ def parse_lxc_output(output):
         up_ip = parts[2].strip() if len(parts) > 2 and parts[2].strip() else None
         up_port = parts[3].strip() if len(parts) > 3 and parts[3].strip() else None
         records.add((type_map[tag], domain, up_ip, up_port))
-    return records
+    return records, list(panels_by_type.values())
 
 
 _LXC_SCRIPT_B64 = base64.b64encode(LXC_DISCOVER_SCRIPT.encode("utf-8")).decode("ascii")
+_PANEL_SCRIPT_B64 = base64.b64encode(PANEL_DETECT_SCRIPT.encode("utf-8")).decode("ascii")
 
 
 def scan_lxc_with_client(client, vmid):
@@ -243,15 +399,61 @@ def scan_lxc_with_client(client, vmid):
         output = stdout.read().decode(errors="ignore")
         return parse_lxc_output(output)
     except Exception:
-        return set()
+        return set(), []
+
+
+def _ensure_vm_panels_table(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS vm_panels (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            proxmox_host TEXT DEFAULT '',
+            vmid INTEGER DEFAULT 0,
+            found_on_ip TEXT NOT NULL,
+            panel_type TEXT NOT NULL,
+            panel_name TEXT NOT NULL,
+            scheme TEXT DEFAULT 'https',
+            port TEXT DEFAULT '',
+            path TEXT DEFAULT '',
+            custom_url TEXT,
+            detected_by TEXT DEFAULT 'auto',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(proxmox_host, vmid, found_on_ip, panel_type)
+        )
+    """)
+
+
+def _upsert_vm_panels(cur, proxmox_host, vmid, found_on_ip, panels):
+    for p in panels:
+        cur.execute(
+            """INSERT INTO vm_panels
+                 (proxmox_host, vmid, found_on_ip, panel_type, panel_name, scheme, port, path, custom_url, detected_by, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'auto', CURRENT_TIMESTAMP)
+               ON CONFLICT(proxmox_host, vmid, found_on_ip, panel_type) DO UPDATE SET
+                 panel_name = excluded.panel_name,
+                 scheme = excluded.scheme,
+                 port = excluded.port,
+                 path = excluded.path,
+                 custom_url = excluded.custom_url,
+                 detected_by = 'auto',
+                 updated_at = CURRENT_TIMESTAMP""",
+            (
+                proxmox_host or "",
+                int(vmid or 0),
+                found_on_ip,
+                p["panel_type"],
+                p["panel_name"],
+                p["scheme"],
+                p["port"],
+                p["path"],
+                p["custom_url"],
+            ),
+        )
 
 
 def collect(config, db_path, skip_qemu_ssh=False):
     conn = sqlite3.connect(db_path, timeout=30.0)
     cur = conn.cursor()
-
-    # Clear old auto-discovered web/aapanel scan results
-    cur.execute("DELETE FROM domain_map WHERE source_type IN ('nginx_or_aapanel', 'aapanel')")
+    _ensure_vm_panels_table(cur)
 
     # Map Proxmox host configs by host name
     import inventory_store
@@ -263,7 +465,7 @@ def collect(config, db_path, skip_qemu_ssh=False):
         "SELECT proxmox_host, vmid, name, local_ip, public_ip FROM proxmox_vms WHERE vm_type='lxc' AND status='running' ORDER BY proxmox_host, vmid"
     )
     lxcs = cur.fetchall()
-    print(f"[domains] Auto-scanning {len(lxcs)} running LXC containers (Safeline / NPM / aaPanel / Web) via pct exec ...")
+    print(f"[domains] Auto-scanning {len(lxcs)} running LXC containers (Safeline / NPM / Panels / Web) via pct exec ...")
 
     by_host = {}
     for row in lxcs:
@@ -272,6 +474,7 @@ def collect(config, db_path, skip_qemu_ssh=False):
     scanned_ips = set()
     counts = {"safeline": 0, "npm": 0, "aapanel": 0, "nginx_or_aapanel": 0}
     detected_services = {"safeline": set(), "npm": set(), "aapanel": set()}
+    detected_panels_count = 0
 
     for pve_host, host_lxcs in by_host.items():
         h_cfg = host_map.get(pve_host)
@@ -294,11 +497,25 @@ def collect(config, db_path, skip_qemu_ssh=False):
                 found_ip = local_ip or public_ip
                 if not found_ip:
                     continue
-                records = scan_lxc_with_client(client, vmid)
-                if not records:
+                records, panels = scan_lxc_with_client(client, vmid)
+                scanned_ips.add(found_ip)
+
+                # Refresh auto-detected web/aapanel domains & panels for this LXC only after successful SSH
+                cur.execute(
+                    "DELETE FROM domain_map WHERE source_type IN ('nginx_or_aapanel', 'aapanel') AND found_on_ip = ?",
+                    (found_ip,),
+                )
+                cur.execute(
+                    "DELETE FROM vm_panels WHERE detected_by = 'auto' AND proxmox_host = ? AND vmid = ?",
+                    (pve_host, int(vmid or 0)),
+                )
+
+                if not records and not panels:
                     continue
 
-                scanned_ips.add(found_ip)
+                if panels:
+                    _upsert_vm_panels(cur, pve_host, vmid, found_ip, panels)
+                    detected_panels_count += len(panels)
 
                 # Refresh safeline/npm records for this specific auto-detected LXC IP
                 found_types = {r[0] for r in records}
@@ -320,10 +537,14 @@ def collect(config, db_path, skip_qemu_ssh=False):
                     )
                     counts[stype] = counts.get(stype, 0) + 1
 
-                summary_str = ", ".join(
+                summary_parts = [
                     f"{t}:{sum(1 for r in records if r[0] == t)}" for t in sorted(found_types)
-                )
-                print(f"  [{pve_host} LXC {vmid} ({name})] {found_ip} -> {summary_str}")
+                ]
+                if panels:
+                    summary_parts.append("panels:" + ",".join(
+                        f"{p['panel_name']}({p['scheme']}:*:{p['port']}{p['path']})" for p in panels
+                    ))
+                print(f"  [{pve_host} LXC {vmid} ({name})] {found_ip} -> {', '.join(summary_parts)}")
         finally:
             try:
                 client.close()
@@ -335,13 +556,25 @@ def collect(config, db_path, skip_qemu_ssh=False):
         ssh_cfg = inventory_store.get_ssh_default() or config.get("ssh_default") or {}
         if ssh_cfg.get("key_path") and os.path.exists(ssh_cfg["key_path"]):
             cur.execute(
-                "SELECT DISTINCT local_ip FROM proxmox_vms WHERE vm_type='qemu' AND local_ip IS NOT NULL AND status='running'"
+                "SELECT proxmox_host, vmid, local_ip FROM proxmox_vms WHERE vm_type='qemu' AND local_ip IS NOT NULL AND status='running'"
             )
-            qemu_ips = [row[0] for row in cur.fetchall() if row[0] not in scanned_ips]
-            if qemu_ips:
-                print(f"[domains] Scanning {len(qemu_ips)} QEMU VMs via direct SSH ...")
-                for ip in qemu_ips:
-                    domains = scan_vm(ip, ssh_cfg)
+            qemu_rows = [row for row in cur.fetchall() if row[2] not in scanned_ips]
+            if qemu_rows:
+                print(f"[domains] Scanning {len(qemu_rows)} QEMU VMs via direct SSH ...")
+                for q_host, q_vmid, ip in qemu_rows:
+                    domains, panels = scan_vm(ip, ssh_cfg)
+                    if domains is not None:
+                        cur.execute(
+                            "DELETE FROM domain_map WHERE source_type IN ('nginx_or_aapanel', 'aapanel') AND found_on_ip = ?",
+                            (ip,),
+                        )
+                        cur.execute(
+                            "DELETE FROM vm_panels WHERE detected_by = 'auto' AND found_on_ip = ?",
+                            (ip,),
+                        )
+                    if panels:
+                        _upsert_vm_panels(cur, q_host, q_vmid, ip, panels)
+                        detected_panels_count += len(panels)
                     if domains:
                         for domain in domains:
                             cur.execute(
@@ -370,7 +603,8 @@ def collect(config, db_path, skip_qemu_ssh=False):
         f"Safeline: {counts['safeline']} domains ({len(detected_services['safeline'])} LXC) | "
         f"NPM: {counts['npm']} domains ({len(detected_services['npm'])} LXC) | "
         f"aaPanel: {counts['aapanel']} domains ({len(detected_services['aapanel'])} LXC) | "
-        f"Web: {counts['nginx_or_aapanel']} domains."
+        f"Web: {counts['nginx_or_aapanel']} domains | "
+        f"Panels detected: {detected_panels_count}."
     )
 
 

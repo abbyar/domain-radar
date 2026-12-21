@@ -153,9 +153,28 @@ CREATE TABLE IF NOT EXISTS domain_health (
     checked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Tabel Panel Web UI per VM/LXC (aaPanel, 1Panel, HestiaCP, CyberPanel, dll.)
+CREATE TABLE IF NOT EXISTS vm_panels (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    proxmox_host TEXT DEFAULT '',
+    vmid INTEGER DEFAULT 0,
+    found_on_ip TEXT NOT NULL,
+    panel_type TEXT NOT NULL,      -- 'aapanel', '1panel', 'hestiacp', 'cyberpanel', 'cloudpanel', 'cpanel', 'plesk', 'directadmin', 'webmin', 'fastpanel', 'ispconfig'
+    panel_name TEXT NOT NULL,      -- Label tampilan, mis. 'aaPanel', '1Panel', 'HestiaCP', 'CyberPanel'
+    scheme TEXT DEFAULT 'https',   -- 'http' atau 'https'
+    port TEXT DEFAULT '',          -- Port panel, mis. '7800', '8083', '8090'
+    path TEXT DEFAULT '',          -- Security entrance path, mis. '/abc12345'
+    custom_url TEXT,               -- Opsional: full URL / bound domain jika dikonfigurasi
+    detected_by TEXT DEFAULT 'auto', -- 'auto' atau 'manual'
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(proxmox_host, vmid, found_on_ip, panel_type)
+);
+
 CREATE INDEX IF NOT EXISTS idx_domain ON domain_map(domain);
 CREATE INDEX IF NOT EXISTS idx_local_ip ON proxmox_vms(local_ip);
 CREATE INDEX IF NOT EXISTS idx_public_ip ON proxmox_vms(public_ip);
+CREATE INDEX IF NOT EXISTS idx_vm_panels_ip ON vm_panels(found_on_ip);
+CREATE INDEX IF NOT EXISTS idx_vm_panels_vm ON vm_panels(proxmox_host, vmid);
 CREATE INDEX IF NOT EXISTS idx_auth_username ON auth_users(username);
 CREATE INDEX IF NOT EXISTS idx_inv_pve_name ON inv_proxmox_hosts(name);
 CREATE INDEX IF NOT EXISTS idx_inv_vmware_name ON inv_vmware_hosts(name);
