@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Domain Radar — Multi-Hypervisor & Proxy Inventory</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <script>
     (function () {
       try {
@@ -858,6 +859,7 @@
     }
 
     .safeline-btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -866,7 +868,7 @@
       color: #1d4ed8;
       background: #eff6ff;
       border: 1px solid #bfdbfe;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 5px;
       text-decoration: none;
       white-space: nowrap;
@@ -892,6 +894,7 @@
     }
 
     .npm-btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -900,7 +903,7 @@
       color: #047857;
       background: #ecfdf5;
       border: 1px solid #a7f3d0;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 5px;
       text-decoration: none;
       white-space: nowrap;
@@ -926,6 +929,7 @@
     }
 
     .panel-btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -934,11 +938,70 @@
       color: #6d28d9;
       background: #f5f3ff;
       border: 1px solid #ddd6fe;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 5px;
       text-decoration: none;
       white-space: nowrap;
       transition: all .15s ease-in-out;
+    }
+
+    .panel-btn[data-tooltip]::after,
+    .safeline-btn[data-tooltip]::after,
+    .npm-btn[data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 7px);
+      transform: translateX(-50%) translateY(3px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.71rem;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 40;
+      transition: opacity .14s ease, transform .14s ease, visibility .14s ease;
+    }
+
+    .panel-btn[data-tooltip]::before,
+    .safeline-btn[data-tooltip]::before,
+    .npm-btn[data-tooltip]::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 2px);
+      transform: translateX(-50%) translateY(3px);
+      border: 5px solid transparent;
+      border-top-color: #0f172a;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 41;
+      transition: opacity .14s ease, transform .14s ease, visibility .14s ease;
+    }
+
+    .panel-btn[data-tooltip]:hover::after,
+    .panel-btn[data-tooltip]:focus-visible::after,
+    .panel-btn[data-tooltip]:hover::before,
+    .panel-btn[data-tooltip]:focus-visible::before,
+    .safeline-btn[data-tooltip]:hover::after,
+    .safeline-btn[data-tooltip]:focus-visible::after,
+    .safeline-btn[data-tooltip]:hover::before,
+    .safeline-btn[data-tooltip]:focus-visible::before,
+    .npm-btn[data-tooltip]:hover::after,
+    .npm-btn[data-tooltip]:focus-visible::after,
+    .npm-btn[data-tooltip]:hover::before,
+    .npm-btn[data-tooltip]:focus-visible::before {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
     }
 
     .panel-btn:hover {
@@ -2101,6 +2164,7 @@
       padding: 16px 22px;
       border-bottom: 1px solid #e2e8f0;
       background: #f8fafc;
+      flex-shrink: 0;
     }
 
     .inv-title-group {
@@ -2156,12 +2220,14 @@
     /* Nav Tabs */
     .inv-tabs-bar {
       display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 10px 20px 0;
+      align-items: stretch;
+      gap: 4px;
+      padding: 0 20px;
       border-bottom: 1px solid #e2e8f0;
       background: #f8fafc;
       overflow-x: auto;
+      overflow-y: hidden;
+      flex-shrink: 0;
       scrollbar-width: none;
     }
 
@@ -2172,18 +2238,19 @@
     .inv-tab-btn {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 8px 14px;
+      gap: 6px;
+      padding: 11px 12px;
       border: none;
       border-bottom: 2px solid transparent;
       background: transparent;
       color: #64748b;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
       transition: all .15s ease;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .inv-tab-btn:hover {
@@ -2213,6 +2280,7 @@
       padding: 16px 22px;
       overflow-y: auto;
       flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -2228,9 +2296,9 @@
 
     .inv-search-input {
       flex: 1;
-      min-width: 200px;
-      max-width: 360px;
-      padding: 7px 12px;
+      min-width: 220px;
+      max-width: 460px;
+      padding: 8px 12px;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
       font-size: 0.82rem;
@@ -2571,6 +2639,76 @@
       border: 1px solid #cbd5e1;
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
       overflow: hidden;
+    }
+
+    .inv-ssh-card {
+      max-width: 560px;
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .inv-ssh-title {
+      margin: 0 0 4px 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .inv-ssh-desc {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin: 0 0 16px 0;
+      line-height: 1.45;
+    }
+
+    .inv-ssh-pass-saved {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #059669;
+    }
+
+    .inv-ssh-checkbox {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #64748b;
+      cursor: pointer;
+    }
+
+    .inv-key-auth-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      color: #475569;
+    }
+
+    .fb-key-name {
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: #0f172a;
+    }
+
+    .fb-key-badge {
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
+
+    .fb-item-row.is-key .fb-item-name {
+      font-weight: 700;
+      color: #15803d;
     }
 
     .inv-form-header {
@@ -3002,6 +3140,43 @@
       background: #111827;
       border-color: #1f2937;
       color: #f8fafc;
+    }
+
+    [data-theme="dark"] .inv-ssh-card {
+      background: #0f172a;
+      border-color: #1f2937;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      color: #f1f5f9;
+    }
+
+    [data-theme="dark"] .inv-ssh-title {
+      color: #f8fafc;
+    }
+
+    [data-theme="dark"] .inv-ssh-desc,
+    [data-theme="dark"] .inv-ssh-checkbox {
+      color: #94a3b8;
+    }
+
+    [data-theme="dark"] .inv-ssh-pass-saved {
+      color: #34d399;
+    }
+
+    [data-theme="dark"] .inv-key-auth-badge {
+      color: #cbd5e1;
+    }
+
+    [data-theme="dark"] .fb-key-name {
+      color: #f1f5f9;
+    }
+
+    [data-theme="dark"] .fb-key-badge {
+      background: rgba(22, 163, 74, 0.22);
+      color: #4ade80;
+    }
+
+    [data-theme="dark"] .fb-item-row.is-key .fb-item-name {
+      color: #4ade80;
     }
 
     [data-theme="dark"] .inv-form-header,
@@ -4039,18 +4214,19 @@
         const publicUrl = safeHttpUrl(p.public_url);
 
         if (customUrl) {
-          links.push(`<a href="${escapeHtml(customUrl)}" target="_blank" rel="noopener noreferrer" class="panel-btn" title="${escapeHtml(baseTitle)} (Domain)">
-            ↗ ${label}: <b>${escapeHtml(customUrl)}</b>${estTag}
+          links.push(`<a href="${escapeHtml(customUrl)}" target="_blank" rel="noopener noreferrer" class="panel-btn" data-tooltip="${escapeHtml(customUrl)}" title="${escapeHtml(customUrl)} — ${escapeHtml(baseTitle)}">
+            ↗ ${label}${estTag}
           </a>`);
         }
         if (localUrl && localUrl !== customUrl) {
-          links.push(`<a href="${escapeHtml(localUrl)}" target="_blank" rel="noopener noreferrer" class="panel-btn" title="${escapeHtml(baseTitle)} (Local IP)">
-            ↗ ${label}: <b>${escapeHtml(localUrl)}</b>${estTag}
+          const localSuffix = customUrl ? ' (Local)' : '';
+          links.push(`<a href="${escapeHtml(localUrl)}" target="_blank" rel="noopener noreferrer" class="panel-btn" data-tooltip="${escapeHtml(localUrl)}" title="${escapeHtml(localUrl)} — ${escapeHtml(baseTitle)}">
+            ↗ ${label}${localSuffix}${estTag}
           </a>`);
         }
         if (publicUrl && publicUrl !== customUrl && publicUrl !== localUrl) {
-          links.push(`<a href="${escapeHtml(publicUrl)}" target="_blank" rel="noopener noreferrer" class="panel-btn pub" title="${escapeHtml(baseTitle)} (Public IP)">
-            ↗ ${label} (Public): <b>${escapeHtml(publicUrl)}</b>${estTag}
+          links.push(`<a href="${escapeHtml(publicUrl)}" target="_blank" rel="noopener noreferrer" class="panel-btn pub" data-tooltip="${escapeHtml(publicUrl)}" title="${escapeHtml(publicUrl)} — ${escapeHtml(baseTitle)}">
+            ↗ ${label} (Public)${estTag}
           </a>`);
         }
       }
@@ -4064,28 +4240,32 @@
 
       let proxyLinkHtml = '';
       if (proxyType === 'safeline' && targetIp && targetIp !== '-') {
-        let publicBtn = (vm && vm.public_ip)
-          ? `<a href="https://${vm.public_ip}:9443" target="_blank" rel="noopener noreferrer" class="safeline-btn pub" title="Open via Public IP">
-           ↗ Web UI (Public): <b>https://${vm.public_ip}:9443</b>
+        const localUrl = `https://${targetIp}:9443`;
+        const pubUrl = (vm && vm.public_ip) ? `https://${vm.public_ip}:9443` : '';
+        let publicBtn = pubUrl
+          ? `<a href="${escapeHtml(pubUrl)}" target="_blank" rel="noopener noreferrer" class="safeline-btn pub" data-tooltip="${escapeHtml(pubUrl)}" title="${escapeHtml(pubUrl)} — Open via Public IP">
+           ↗ Web UI (Public)
          </a>`
           : '';
         proxyLinkHtml = `
       <div class="safeline-action">
-        <a href="https://${targetIp}:9443" target="_blank" rel="noopener noreferrer" class="safeline-btn" title="Open via Local IP">
-          ↗ Safeline Web UI: <b>https://${targetIp}:9443</b>
+        <a href="${escapeHtml(localUrl)}" target="_blank" rel="noopener noreferrer" class="safeline-btn" data-tooltip="${escapeHtml(localUrl)}" title="${escapeHtml(localUrl)} — Open via Local IP">
+          ↗ Safeline Web UI
         </a>
         ${publicBtn}
       </div>`;
       } else if (proxyType === 'npm' && targetIp && targetIp !== '-') {
-        let publicBtn = (vm && vm.public_ip)
-          ? `<a href="http://${vm.public_ip}:81" target="_blank" rel="noopener noreferrer" class="npm-btn pub" title="Open via Public IP">
-           ↗ Web UI (Public): <b>http://${vm.public_ip}:81</b>
+        const localUrl = `http://${targetIp}:81`;
+        const pubUrl = (vm && vm.public_ip) ? `http://${vm.public_ip}:81` : '';
+        let publicBtn = pubUrl
+          ? `<a href="${escapeHtml(pubUrl)}" target="_blank" rel="noopener noreferrer" class="npm-btn pub" data-tooltip="${escapeHtml(pubUrl)}" title="${escapeHtml(pubUrl)} — Open via Public IP">
+           ↗ Web UI (Public)
          </a>`
           : '';
         proxyLinkHtml = `
       <div class="safeline-action">
-        <a href="http://${targetIp}:81" target="_blank" rel="noopener noreferrer" class="npm-btn" title="Open via Local IP">
-          ↗ NPM Web UI: <b>http://${targetIp}:81</b>
+        <a href="${escapeHtml(localUrl)}" target="_blank" rel="noopener noreferrer" class="npm-btn" data-tooltip="${escapeHtml(localUrl)}" title="${escapeHtml(localUrl)} — Open via Local IP">
+          ↗ NPM Web UI
         </a>
         ${publicBtn}
       </div>`;
@@ -5022,7 +5202,7 @@
           const isAutoPwd = (h.auth_method === 'password' || h.has_password);
           const authBadge = isAutoPwd
             ? `<span style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;color:#16a34a;font-weight:600;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Password (Auto Setup)</span>`
-            : `<span style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;color:#475569;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-2-2l2 2M3 13l7.5-7.5a3.5 3.5 0 1 1 5 5L8 18l-5 3 2-5-2-3z"/></svg> Key (${escapeHtml(keyShort)})</span>`;
+            : `<span class="inv-key-auth-badge"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-2-2l2 2M3 13l7.5-7.5a3.5 3.5 0 1 1 5 5L8 18l-5 3 2-5-2-3z"/></svg> Key (${escapeHtml(keyShort)})</span>`;
           html += `
         <tr id="row-proxmox-${h.id}">
           <td><b>${escapeHtml(h.name)}</b></td>
@@ -5362,9 +5542,9 @@
       const cfg = invData.ssh || { user: 'root', key_path: '', port: 22, timeout: 8 };
 
       container.innerHTML = `
-    <div style="max-width: 550px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);" class="inv-form-card">
-      <h3 style="margin-top: 0; font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 4px;">Kredensial SSH Default untuk Scan Guest VM</h3>
-      <p style="font-size: 0.78rem; color: #64748b; margin-top: 0; margin-bottom: 16px;">
+    <div class="inv-ssh-card">
+      <h3 class="inv-ssh-title">Kredensial SSH Default untuk Scan Guest VM</h3>
+      <p class="inv-ssh-desc">
         Kredensial ini digunakan saat Domain Radar melakukan SSH scan ke dalam VM Linux (Nginx/aaPanel).
       </p>
       <form onsubmit="saveSshSettings(event)">
@@ -5387,11 +5567,11 @@
         <div class="inv-form-group" style="margin-bottom: 12px;">
           <label for="ssh-passphrase" style="display: flex; align-items: center; justify-content: space-between;">
             <span>Passphrase SSH Private Key (opsional)</span>
-            ${cfg.has_passphrase ? '<span style="font-size: 0.72rem; font-weight: 600; color: #059669;">🔒 Passphrase tersimpan</span>' : ''}
+            ${cfg.has_passphrase ? '<span class="inv-ssh-pass-saved">🔒 Passphrase tersimpan</span>' : ''}
           </label>
           <input type="password" id="ssh-passphrase" autocomplete="off" placeholder="${cfg.has_passphrase ? '•••••••• (kosongkan jika tidak ingin mengubah)' : 'Isi jika private key SSH Anda memakai passphrase'}">
           ${cfg.has_passphrase ? `
-          <label style="display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.75rem; font-weight: 500; color: #64748b; cursor: pointer;">
+          <label class="inv-ssh-checkbox">
             <input type="checkbox" id="ssh-clear-passphrase" style="width: auto; margin: 0;">
             Hapus passphrase tersimpan
           </label>` : ''}
@@ -5973,7 +6153,7 @@
                 <div style="display:flex; align-items:center; gap:8px;">
                   <span style="font-size:1.1rem;">🔑</span>
                   <div>
-                    <div style="font-weight:700; font-size:0.8rem; color:#0f172a;">${escapeHtml(k.name)}</div>
+                    <div class="fb-key-name">${escapeHtml(k.name)}</div>
                     <div style="font-size:0.7rem; color:#64748b; font-family:monospace;">${escapeHtml(k.path)}</div>
                   </div>
                 </div>
@@ -6039,13 +6219,13 @@
                 </div>`;
             } else {
               const isKey = item.is_key;
-              const badge = isKey ? '<span style="background:#dcfce7; color:#15803d; font-size:0.65rem; font-weight:700; padding:1px 6px; border-radius:4px; margin-left:6px;">KEY</span>' : '';
+              const badge = isKey ? '<span class="fb-key-badge">KEY</span>' : '';
               const icon = isKey ? '🔑' : '📄';
               html += `
                 <div class="fb-item-row ${isKey ? 'is-key' : ''}" onclick="selectKeyFilePath('${escapeHtml(item.path)}')">
                   <div class="fb-item-main">
                     <span style="font-size:0.95rem;">${icon}</span>
-                    <span class="fb-item-name" style="${isKey ? 'font-weight:700; color:#15803d;' : ''}">${escapeHtml(item.name)}</span>
+                    <span class="fb-item-name">${escapeHtml(item.name)}</span>
                     ${badge}
                   </div>
                   <div style="display:flex; align-items:center; gap:8px;">

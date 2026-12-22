@@ -15,7 +15,7 @@ import yaml
 import sqlite3
 import threading
 import subprocess
-from flask import Flask, render_template, request, jsonify, redirect, url_for, session
+from flask import Flask, render_template, request, jsonify, redirect, url_for, session, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -159,7 +159,7 @@ def enforce_authentication():
     if not AUTH_ENABLED:
         return None
 
-    if request.endpoint in ("login", "logout", "static"):
+    if request.endpoint in ("login", "logout", "static", "favicon"):
         return None
 
     if session.get("authenticated"):
@@ -702,6 +702,15 @@ def api_change_password():
         return jsonify({"status": "error", "message": f"Gagal menyimpan ke database: {e}"}), 500
 
     return jsonify({"status": "success", "message": "Password berhasil diperbarui di database!"})
+
+
+@app.route("/favicon.ico")
+def favicon():
+    return send_from_directory(
+        os.path.join(BASE_DIR, "static"),
+        "favicon.svg",
+        mimetype="image/svg+xml",
+    )
 
 
 @app.route("/")
